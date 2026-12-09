@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { ShakeContact } from "@/components/layout/ShakeContact";
+import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { pageVariants } from "@/lib/motion";
 
 export function SiteLayout() {
@@ -14,7 +15,7 @@ export function SiteLayout() {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="flex min-h-screen flex-col bg-white pb-24 lg:pb-0">
       <Navbar />
       <AnimatePresence mode="wait">
         <motion.main key={location.pathname} variants={pageVariants} initial="initial" animate="animate" exit="exit" className="flex-1">
@@ -22,6 +23,7 @@ export function SiteLayout() {
         </motion.main>
       </AnimatePresence>
       <Footer />
+      <MobileTabBar />
       <ShakeContact />
     </div>
   );
