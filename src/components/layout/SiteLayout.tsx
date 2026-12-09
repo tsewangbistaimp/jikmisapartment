@@ -15,7 +15,7 @@ export function SiteLayout() {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-white pb-24 lg:pb-0">
+    <div className="flex min-h-screen flex-col pb-24 lg:pb-0">
       <Navbar />
       <AnimatePresence mode="wait">
         <motion.main key={location.pathname} variants={pageVariants} initial="initial" animate="animate" exit="exit" className="flex-1">
