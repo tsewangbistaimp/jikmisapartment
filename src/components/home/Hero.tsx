@@ -20,19 +20,30 @@ const SLIDE_INTERVAL_MS = 5000;
 function HeroSlideshow({ images = HERO_IMAGES }: { images?: { src: string; alt: string }[] }) {
   const [index, setIndex] = React.useState(0);
   const HERO_IMAGES = images;
+  const count = HERO_IMAGES.length;
+  const listKey = HERO_IMAGES.map((i) => i.src).join("|"); // changes only when the images really change
 
+  // Restart from the first slide whenever the list of images changes (e.g.
+  // when the admin-managed banner arrives after the page has loaded), and
+  // always step through the *current* list, never an old one.
   React.useEffect(() => {
-    const id = setInterval(() => setIndex((i) => (i + 1) % HERO_IMAGES.length), SLIDE_INTERVAL_MS);
+    setIndex(0);
+    if (count < 2) return;
+    const id = setInterval(() => setIndex((i) => (i + 1) % count), SLIDE_INTERVAL_MS);
     return () => clearInterval(id);
-  }, []);
+  }, [count, listKey]);
+
+  // Safety net: never read past the end of the list.
+  const current = HERO_IMAGES[index] ?? HERO_IMAGES[0];
+  if (!current) return null;
 
   return (
     <div className="absolute inset-0">
       <AnimatePresence mode="sync">
         <motion.img
-          key={HERO_IMAGES[index].src}
-          src={HERO_IMAGES[index].src}
-          alt={HERO_IMAGES[index].alt}
+          key={current.src}
+          src={current.src}
+          alt={current.alt}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
