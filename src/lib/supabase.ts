@@ -19,7 +19,25 @@ if (!isSupabaseConfigured) {
   );
 }
 
-export const supabase = createClient(
-  isSupabaseConfigured ? supabaseUrl : "https://placeholder.supabase.co",
-  isSupabaseConfigured ? supabaseAnonKey : "placeholder-anon-key"
-);
+const url = isSupabaseConfigured ? supabaseUrl : "https://placeholder.supabase.co";
+const key = isSupabaseConfigured ? supabaseAnonKey : "placeholder-anon-key";
+
+/** Public client for everything a visitor can see without signing in
+ *  (rooms, availability, prices, media, services, email codes). It never
+ *  uses the guest's Google sign-in, so public pages can't get stuck waiting
+ *  on sign-in housekeeping (token refresh, the auth lock shared between
+ *  browser tabs). Before this split, a guest who was still signed in could
+ *  see the room list stuck on "Loading rooms…". */
+export const supabase = createClient(url, key, {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+    storageKey: "sb-jikmis-public",
+  },
+});
+
+/** Signed-in client: only for "Continue with Google" (useGoogleGuest) and
+ *  creating the booking (create_public_booking needs the Google sign-in to
+ *  read the verified email on the server). */
+export const supabaseAuth = createClient(url, key);

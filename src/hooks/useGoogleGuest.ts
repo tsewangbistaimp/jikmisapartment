@@ -1,6 +1,6 @@
 import * as React from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "@/lib/supabase";
+import { supabaseAuth as supabase } from "@/lib/supabase";
 
 /** What the booking form needs from a guest who signed in with Google. */
 export interface GoogleGuest {
@@ -70,12 +70,18 @@ export function useGoogleGuest() {
       setGuest(toGoogleGuest(data.session));
       setLoading(false);
     });
+    // Never leave the Google button disabled forever if sign-in
+    // housekeeping is slow; the booking form works without it.
+    const fallback = setTimeout(() => {
+      if (active) setLoading(false);
+    }, 5000);
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setGuest(toGoogleGuest(session));
       setLoading(false);
     });
     return () => {
       active = false;
+      clearTimeout(fallback);
       listener.subscription.unsubscribe();
     };
   }, []);
