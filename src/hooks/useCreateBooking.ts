@@ -1,5 +1,5 @@
 import * as React from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, supabaseAuth } from "@/lib/supabase";
 import type { CreatePublicBookingArgs, PublicBookingResult } from "@/lib/database.types";
 
 /** Calls public.create_public_booking() — the ONLY way this site is allowed
@@ -14,7 +14,21 @@ export function useCreateBooking() {
   const createBooking = async (args: CreatePublicBookingArgs): Promise<PublicBookingResult | null> => {
     setSubmitting(true);
     setError(null);
-    const { data, error } = await supabase.rpc("create_public_booking", args);
+    // Typed-email bookings (with a 6-digit code token) don't need the sign-in,
+    // so they use the public client. Google guests need the signed-in client
+    // so the server can read their verified email; if sign-in housekeeping
+    // ever stalls, give up after 20s with a clear message instead of an
+    // endless spinner.
+    const call = args.p_verification_token
+      ? supabase.rpc("create_public_booking", args)
+      : supabaseAuth.rpc("create_public_booking", args);
+    const timeout = new Promise<{ data: null; error: { message: string; code?: string } }>((resolve) =>
+      setTimeout(
+        () => resolve({ data: null, error: { message: "This is taking too long. Please refresh the page and try again." } }),
+        20000
+      )
+    );
+    const { data, error } = await Promise.race([call, timeout]);
     setSubmitting(false);
 
     if (error) {
