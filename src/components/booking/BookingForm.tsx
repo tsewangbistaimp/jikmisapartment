@@ -11,10 +11,28 @@ import { useRooms, useDateRangeAvailability } from "@/hooks/useRooms";
 import { useCreateBooking } from "@/hooks/useCreateBooking";
 import { useBookingPrice } from "@/hooks/useBookingPrice";
 import { useEmailVerification } from "@/hooks/useEmailVerification";
+import { useGoogleGuest } from "@/hooks/useGoogleGuest";
 import { Label, Input, Textarea, Select, FieldError } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { AvailabilityCalendar } from "@/components/booking/AvailabilityCalendar";
 import { EmailVerificationField } from "@/components/booking/EmailVerificationField";
+
+// Going to Google and back reloads the page, so the room, dates and details
+// the guest already entered are saved here just before and restored right
+// after. sessionStorage only (this tab, cleared when it closes); the
+// passport/ID number is deliberately not saved.
+const BOOKING_DRAFT_KEY = "jikmis-booking-draft";
+
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+      <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.63h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.8z" />
+      <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.91l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.28v3.1A12 12 0 0 0 12 24z" />
+      <path fill="#FBBC05" d="M5.29 14.29A7.2 7.2 0 0 1 4.91 12c0-.8.14-1.57.38-2.29v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4.01-3.1z" />
+      <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.6 4.59 1.79l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4.01 3.1C6.23 6.88 8.88 4.77 12 4.77z" />
+    </svg>
+  );
+}
 
 export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
   const navigate = useNavigate();
@@ -26,6 +44,8 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
     handleSubmit,
     watch,
     setValue,
+    getValues,
+    reset,
     control,
     formState: { errors },
   } = useForm<PublicBookingFormValues>({
@@ -53,6 +73,46 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
   const guestCount = watch("guest_count");
   const email = watch("email");
   const emailVerification = useEmailVerification(email ?? "");
+  const google = useGoogleGuest();
+  const googleGuest = google.guest;
+  // Email is verified either by Google (checked again on the server) or by
+  // the 6-digit code.
+  const emailReady = !!googleGuest || emailVerification.verified;
+
+  // Restore what the guest typed before going to Google.
+  React.useEffect(() => {
+    const saved = sessionStorage.getItem(BOOKING_DRAFT_KEY);
+    if (!saved) return;
+    sessionStorage.removeItem(BOOKING_DRAFT_KEY);
+    try {
+      reset({ ...getValues(), ...(JSON.parse(saved) as Partial<PublicBookingFormValues>) });
+    } catch {
+      // ignore a broken draft
+    }
+  }, [reset, getValues]);
+
+  // Fill in name and email from Google.
+  React.useEffect(() => {
+    if (!googleGuest) return;
+    setValue("email", googleGuest.email, { shouldValidate: true });
+    if (googleGuest.fullName && !getValues("full_name")) {
+      setValue("full_name", googleGuest.fullName, { shouldValidate: true });
+    }
+  }, [googleGuest, setValue, getValues]);
+
+  async function handleGoogleSignIn() {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { passport_number, ...draft } = getValues();
+    sessionStorage.setItem(BOOKING_DRAFT_KEY, JSON.stringify(draft));
+    const ok = await google.signIn();
+    if (!ok) sessionStorage.removeItem(BOOKING_DRAFT_KEY);
+  }
+
+  async function handleGoogleSignOut() {
+    await google.signOut();
+    setValue("email", "");
+    emailVerification.reset();
+  }
   const maxGuests = selectedRoom ? maxGuestsFor(selectedRoom.room_type) : undefined;
   const overCapacity = !!maxGuests && guestCount > maxGuests;
   const datesSelected = !!checkIn && !!checkOut;
@@ -70,7 +130,7 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
       toast.error("Please select a room");
       return;
     }
-    if (!emailVerification.verified || !emailVerification.verificationToken) {
+    if (!googleGuest && (!emailVerification.verified || !emailVerification.verificationToken)) {
       toast.error("Please verify your email address before booking");
       return;
     }
@@ -85,8 +145,10 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
       p_nationality: values.nationality || null,
       p_passport_number: values.passport_number || null,
       p_notes: values.notes || null,
-      p_email: values.email,
-      p_verification_token: emailVerification.verificationToken,
+      // For a Google guest the server ignores these two and uses the
+      // verified email from Google instead.
+      p_email: googleGuest ? googleGuest.email : values.email,
+      p_verification_token: googleGuest ? null : emailVerification.verificationToken,
     });
 
     if (result) {
@@ -259,6 +321,40 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
         <p className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-navy-800">
           <Users className="h-4 w-4 text-gold-600" /> Your Details
         </p>
+        {googleGuest ? (
+          <div className="mb-4 flex items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3">
+            {googleGuest.avatarUrl ? (
+              <img src={googleGuest.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded-full" />
+            ) : (
+              <GoogleIcon />
+            )}
+            <p className="min-w-0 flex-1 text-sm text-slate-500">
+              Signed in with Google as <span className="break-all font-medium text-navy-800">{googleGuest.email}</span>
+            </p>
+            <Button type="button" variant="ghost" size="sm" onClick={handleGoogleSignOut}>
+              Not you?
+            </Button>
+          </div>
+        ) : (
+          <div className="mb-4 space-y-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={handleGoogleSignIn}
+              disabled={google.loading}
+            >
+              <GoogleIcon /> Continue with Google
+            </Button>
+            {google.error ? (
+              <p className="flex items-center gap-1.5 text-xs text-red-500">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {google.error}
+              </p>
+            ) : (
+              <p className="text-center text-xs text-slate-400">Fills in your name and verified email — or enter your details below.</p>
+            )}
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Label htmlFor="full_name">Full Name</Label>
@@ -267,14 +363,27 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
           </div>
           <div>
             <Label htmlFor="phone">Phone Number</Label>
-            <Input id="phone" placeholder="98XXXXXXXX" {...register("phone")} />
+            <Input id="phone" type="tel" inputMode="numeric" maxLength={10} placeholder="98XXXXXXXX" {...register("phone")} />
             <FieldError message={errors.phone?.message} />
           </div>
           <div className="sm:col-span-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" placeholder="you@example.com" {...register("email")} />
+            <Input
+              id="email"
+              type="email"
+              placeholder="you@example.com"
+              readOnly={!!googleGuest}
+              className={googleGuest ? "bg-slate-50 text-slate-500" : undefined}
+              {...register("email")}
+            />
             <FieldError message={errors.email?.message} />
-            <EmailVerificationField email={email ?? ""} disabled={!!errors.email} verification={emailVerification} />
+            {googleGuest ? (
+              <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+                <CheckCircle2 className="h-3.5 w-3.5" /> Email verified by Google
+              </p>
+            ) : (
+              <EmailVerificationField email={email ?? ""} disabled={!!errors.email} verification={emailVerification} />
+            )}
           </div>
           <div>
             <Label htmlFor="nationality">Nationality (optional)</Label>
@@ -306,7 +415,7 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
         // are free. The database's own overlap guard in create_public_booking()
         // is still the ultimate authority, but the button shouldn't invite
         // guests to race it.
-        disabled={!roomId || !datesSelected || available !== true || overCapacity || !emailVerification.verified}
+        disabled={!roomId || !datesSelected || available !== true || overCapacity || !emailReady}
       >
         {!roomId
           ? "Select a Room to Continue"

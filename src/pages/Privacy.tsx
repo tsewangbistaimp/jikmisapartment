@@ -20,16 +20,29 @@ export default function Privacy() {
           <div>
             <h2>Information We Collect</h2>
             <p>
-              When you make a booking through this website, we collect your full name, phone number, nationality, passport/ID
-              number (if provided), and any special requests you share with us. This information is stored securely in our
-              reservation system and used solely to manage your stay.
+              When you make a booking through this website, we collect your full name, phone number, email address,
+              nationality, passport/ID number (if provided), your booking details (room, dates and number of guests), and any
+              special requests you share with us. This information is stored securely in our reservation system and used
+              solely to manage your stay.
+            </p>
+          </div>
+
+          <div>
+            <h2>Sign in with Google</h2>
+            <p>
+              If you choose &ldquo;Continue with Google&rdquo; on the booking form, Google shares your name, email address and
+              profile picture with us. We use them only to fill in the booking form for you, to confirm that your email address
+              is verified, and to link your bookings to one guest record so we don&rsquo;t create duplicates. We do not access
+              any other information in your Google account, and we never see your Google password. You can remove our access at
+              any time from your Google Account settings.
             </p>
           </div>
 
           <div>
             <h2>How We Use Your Information</h2>
             <p>
-              Your information is used to confirm and manage your booking, communicate with you about your stay, and comply
+              Your information is used to confirm and manage your booking, send you booking emails (such as your booking
+              request and confirmation), communicate with you about your stay, and comply
               with local guest registration requirements. We do not sell or share your personal information with third
               parties for marketing purposes.
             </p>
