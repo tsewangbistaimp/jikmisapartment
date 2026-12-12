@@ -80,5 +80,5 @@ export interface CreatePublicBookingArgs {
    *  server-side against email_otp_verifications — see
    *  jikmis-apartment/supabase/migrations/20260803000000_verification_and_payment_review.sql.
    *  A booking can't be created without a valid, recent one. */
-  p_verification_token: string;
+  p_verification_token: string | null;
 }
