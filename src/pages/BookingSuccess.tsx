@@ -11,6 +11,11 @@ import { useSEO } from "@/hooks/useSEO";
 import { useGoogleGuest } from "@/hooks/useGoogleGuest";
 import { EsewaPayBox } from "@/components/payment/EsewaPayBox";
 
+// Online eSewa payment is switched on per environment (Vercel → Settings →
+// Environment Variables → VITE_ESEWA_ENABLED=true). Off by default, so the
+// live site keeps showing only the QR + WhatsApp option until it is ready.
+const ESEWA_ENABLED = import.meta.env.VITE_ESEWA_ENABLED === "true";
+
 export default function BookingSuccess() {
   useSEO("Booking Request Submitted");
   const location = useLocation() as { state?: { booking?: PublicBookingResult } };
@@ -94,7 +99,7 @@ export default function BookingSuccess() {
           </div>
         </motion.div>
 
-        {guest && booking.booking_status === "pending_approval" && <EsewaPayBox booking={booking} />}
+        {ESEWA_ENABLED && guest && booking.booking_status === "pending_approval" && <EsewaPayBox booking={booking} />}
 
         <motion.div
           variants={fadeUp}
