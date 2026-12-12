@@ -19,10 +19,13 @@ export const publicBookingFormSchema = z
     // real validation error if it's ever actually empty.
     room_id: z.string().min(1, "Please select a room"),
     full_name: z.string().trim().min(2, "Please enter your full name"),
+    // Required, exactly 10 digits (e.g. 98XXXXXXXX). Spaces and dashes are
+    // ignored. create_public_booking() checks the same rule on the server.
     phone: z
       .string()
       .trim()
-      .min(7, "Please enter a valid phone number")
+      .min(1, "Phone number is required")
+      .refine((v) => /^\d{10}$/.test(v.replace(/[\s-]/g, "")), "Phone number must be exactly 10 digits")
       .refine((v) => normalizePhoneE164(v).valid, "Please enter a valid phone number"),
     // Required — this is what the guest verifies via the 6-digit email
     // code before they can submit, and where payment-instruction /

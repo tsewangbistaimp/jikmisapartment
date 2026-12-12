@@ -363,7 +363,7 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
           </div>
           <div>
             <Label htmlFor="phone">Phone Number</Label>
-            <Input id="phone" placeholder="98XXXXXXXX" {...register("phone")} />
+            <Input id="phone" type="tel" inputMode="numeric" maxLength={10} placeholder="98XXXXXXXX" {...register("phone")} />
             <FieldError message={errors.phone?.message} />
           </div>
           <div className="sm:col-span-2">
