@@ -1,10 +1,10 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { MessageCircle, Send, X, Loader2 } from "lucide-react";
+import { MessageCircle, Send, X, Loader2, FileText } from "lucide-react";
 import { SITE } from "@/data/content";
 import { cn } from "@/lib/utils";
 
-// Jikmis Assistant: the website chat button (AI assistant, Steps 5 and 8).
+// Jikmis Assistant: the website chat button (AI assistant, Steps 5, 8 and 10).
 //
 // It only talks to the "assistant-chat" Supabase Edge Function. That function
 // holds the AI key and every rule (AI on/off, budget, limits); this file has
@@ -35,6 +35,13 @@ interface ChatMessage {
   text: string;
   /** A room video the server attached to the reply (AI assistant, Step 8). */
   video?: ChatVideo;
+  /** PDF links the server attached to the reply (AI assistant, Step 10). */
+  docs?: ChatDoc[];
+}
+
+interface ChatDoc {
+  url: string;
+  title: string;
 }
 
 // Only videos stored in this site's own Supabase "site-media" bucket are ever
@@ -55,6 +62,35 @@ function safeVideo(value: unknown): ChatVideo | undefined {
   return { url: v.url, title: typeof v.title === "string" ? v.title.slice(0, 120) : "Room video" };
 }
 
+// Only PDFs from this site's own Supabase document buckets are ever linked:
+// the public bucket, or a private time-limited (signed) link for guests.
+const DOC_PATHS = ["/storage/v1/object/public/documents-public/", "/storage/v1/object/sign/documents-private/"];
+const MAX_DOCS = 2;
+
+function safeDoc(value: unknown): ChatDoc | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const d = value as { type?: unknown; url?: unknown; title?: unknown };
+  if (d.type !== "document" || typeof d.url !== "string") return undefined;
+  try {
+    const u = new URL(d.url);
+    const base = SUPABASE_URL ? new URL(SUPABASE_URL) : null;
+    if (u.protocol !== "https:" || !base || u.host !== base.host) return undefined;
+    if (!DOC_PATHS.some((p) => u.pathname.startsWith(p))) return undefined;
+  } catch {
+    return undefined;
+  }
+  return { url: d.url, title: typeof d.title === "string" ? d.title.slice(0, 120) : "Document" };
+}
+
+function safeDocs(value: unknown): ChatDoc[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const docs = value
+    .map((d) => safeDoc(d && typeof d === "object" ? { type: "document", ...(d as object) } : d))
+    .filter((d): d is ChatDoc => !!d)
+    .slice(0, MAX_DOCS);
+  return docs.length > 0 ? docs : undefined;
+}
+
 interface StoredChat {
   token?: string;
   messages: ChatMessage[];
@@ -69,7 +105,7 @@ function loadChat(): StoredChat {
       ? parsed.messages.filter(
           (m): m is ChatMessage =>
             !!m && (m.from === "guest" || m.from === "assistant") && typeof m.text === "string"
-        ).map((m) => ({ from: m.from, text: m.text, video: safeVideo(m.video) }))
+        ).map((m) => ({ from: m.from, text: m.text, video: safeVideo(m.video), docs: safeDocs(m.docs) }))
       : [];
     return { token: typeof parsed.token === "string" ? parsed.token : undefined, messages };
   } catch {
@@ -152,6 +188,7 @@ export function ChatWidget() {
     let reply = FALLBACK;
     let newToken: string | undefined;
     let video: ChatVideo | undefined;
+    let docs: ChatDoc[] | undefined;
     try {
       if (!ENDPOINT || !SUPABASE_ANON_KEY) throw new Error("Chat is not configured");
       const res = await fetch(ENDPOINT, {
@@ -174,13 +211,14 @@ export function ChatWidget() {
         reply = data.reply;
         newToken = typeof data.token === "string" ? data.token : undefined;
         video = Array.isArray(data.media) ? data.media.map(safeVideo).find(Boolean) : undefined;
+        docs = Array.isArray(data.media) ? safeDocs(data.media.filter((m) => safeDoc(m))) : undefined;
       } else if (data && data.reply === null) {
         reply = "";
       }
     } catch {
       reply = FALLBACK;
     } finally {
-      if (reply) addMessage({ from: "assistant", text: reply, ...(video ? { video } : {}) }, newToken);
+      if (reply) addMessage({ from: "assistant", text: reply, ...(video ? { video } : {}), ...(docs ? { docs } : {}) }, newToken);
       else if (newToken) setChat((c) => ({ ...c, token: newToken }));
       setSending(false);
     }
@@ -236,6 +274,7 @@ export function ChatWidget() {
                 <React.Fragment key={i}>
                   <Bubble from={m.from}>{m.text}</Bubble>
                   {m.video && <VideoBubble video={m.video} />}
+                  {m.docs?.map((d) => <DocBubble key={d.url} doc={d} />)}
                 </React.Fragment>
               ))}
               {sending && (
@@ -337,6 +376,25 @@ function VideoBubble({ video }: { video: ChatVideo }) {
         />
         <figcaption className="px-3 py-2 text-xs text-navy-500">{video.title}</figcaption>
       </figure>
+    </div>
+  );
+}
+
+function DocBubble({ doc }: { doc: ChatDoc }) {
+  return (
+    <div className="flex justify-start">
+      <a
+        href={doc.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex w-[85%] items-center gap-3 rounded-2xl rounded-bl-md bg-white px-3 py-2.5 text-sm text-navy-800 shadow-sm hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+      >
+        <FileText className="h-5 w-5 shrink-0 text-red-500" aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{doc.title}</span>
+          <span className="block text-xs text-navy-500">PDF · tap to open</span>
+        </span>
+      </a>
     </div>
   );
 }
