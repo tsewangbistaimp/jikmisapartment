@@ -5,6 +5,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { ShakeContact } from "@/components/layout/ShakeContact";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
+import { ChatWidget } from "@/components/layout/ChatWidget";
 import { pageVariants } from "@/lib/motion";
 
 export function SiteLayout() {
@@ -25,6 +26,7 @@ export function SiteLayout() {
       <Footer />
       <MobileTabBar />
       <ShakeContact />
+      <ChatWidget />
     </div>
   );
 }

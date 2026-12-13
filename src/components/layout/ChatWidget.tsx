@@ -1,0 +1,296 @@
+import * as React from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { MessageCircle, Send, X, Loader2 } from "lucide-react";
+import { SITE } from "@/data/content";
+import { cn } from "@/lib/utils";
+
+// Jikmis Assistant: the website chat button (AI assistant, Step 5).
+//
+// It only talks to the "assistant-chat" Supabase Edge Function. That function
+// holds the AI key and every rule (AI on/off, budget, limits); this file has
+// no secrets. The public anon key is sent only because Supabase's gateway
+// asks for it — it is the same public key the rest of the site already uses.
+//
+// The chat (messages + the secret chat token the server gives back) is kept
+// in sessionStorage, so it survives moving between pages and a refresh, and
+// is gone when the guest closes the tab.
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+const ENDPOINT = SUPABASE_URL ? `${SUPABASE_URL.replace(/\/$/, "")}/functions/v1/assistant-chat` : "";
+
+const STORAGE_KEY = "jikmis-chat-v1";
+const MAX_CHARS = 1000; // same limit as the server
+const MAX_KEPT_MESSAGES = 60;
+
+const FALLBACK = `Sorry, I'm having trouble answering right now. Please message reception on WhatsApp: ${SITE.phone}.`;
+
+interface ChatMessage {
+  from: "guest" | "assistant";
+  text: string;
+}
+
+interface StoredChat {
+  token?: string;
+  messages: ChatMessage[];
+}
+
+function loadChat(): StoredChat {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return { messages: [] };
+    const parsed = JSON.parse(raw) as StoredChat;
+    const messages = Array.isArray(parsed.messages)
+      ? parsed.messages.filter(
+          (m): m is ChatMessage =>
+            !!m && (m.from === "guest" || m.from === "assistant") && typeof m.text === "string"
+        )
+      : [];
+    return { token: typeof parsed.token === "string" ? parsed.token : undefined, messages };
+  } catch {
+    return { messages: [] };
+  }
+}
+
+function saveChat(chat: StoredChat) {
+  try {
+    sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ token: chat.token, messages: chat.messages.slice(-MAX_KEPT_MESSAGES) })
+    );
+  } catch {
+    // Private mode / storage full: the chat still works, it just isn't remembered.
+  }
+}
+
+// Turns web links and the reception WhatsApp number in a reply into links.
+// Built from React elements only (never raw HTML), so a reply can't inject markup.
+const LINK_RE = /(https?:\/\/[^\s)]+|\+977[\s-]?\d{10})/g;
+function renderText(text: string): React.ReactNode[] {
+  const parts = text.split(LINK_RE);
+  return parts.map((part, i) => {
+    if (i % 2 === 0) return part;
+    const isPhone = part.startsWith("+977");
+    const trimmed = isPhone ? part : part.replace(/[.,!?]+$/, "");
+    const tail = part.slice(trimmed.length);
+    const href = isPhone ? `https://wa.me/${part.replace(/\D/g, "")}` : trimmed;
+    return (
+      <React.Fragment key={i}>
+        <a href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-gold-700 underline underline-offset-2">
+          {trimmed}
+        </a>
+        {tail}
+      </React.Fragment>
+    );
+  });
+}
+
+export function ChatWidget() {
+  const [open, setOpen] = React.useState(false);
+  const [chat, setChat] = React.useState<StoredChat>(() => loadChat());
+  const [draft, setDraft] = React.useState("");
+  const [sending, setSending] = React.useState(false);
+  const listRef = React.useRef<HTMLDivElement>(null);
+  const inputRef = React.useRef<HTMLTextAreaElement>(null);
+
+  React.useEffect(() => saveChat(chat), [chat]);
+
+  React.useEffect(() => {
+    if (!open) return;
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+  }, [open, chat.messages.length, sending]);
+
+  React.useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const addMessage = (m: ChatMessage, token?: string) =>
+    setChat((c) => ({ token: token ?? c.token, messages: [...c.messages, m] }));
+
+  async function send() {
+    const text = draft.trim();
+    if (!text || sending) return;
+    if (text.length > MAX_CHARS) return;
+    setDraft("");
+    addMessage({ from: "guest", text });
+    setSending(true);
+
+    let reply = FALLBACK;
+    let newToken: string | undefined;
+    try {
+      if (!ENDPOINT || !SUPABASE_ANON_KEY) throw new Error("Chat is not configured");
+      const res = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify(chat.token ? { message: text, token: chat.token } : { message: text }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { status?: string; reply?: string | null; token?: string; error?: string }
+        | null;
+      if (data?.status === "invalid") {
+        // A broken or old chat token: start a fresh chat next time.
+        if (data.error?.includes("refresh")) setChat((c) => ({ ...c, token: undefined }));
+        reply = data.error || FALLBACK;
+      } else if (data && typeof data.reply === "string" && data.reply.trim()) {
+        reply = data.reply;
+        newToken = typeof data.token === "string" ? data.token : undefined;
+      } else if (data && data.reply === null) {
+        reply = "";
+      }
+    } catch {
+      reply = FALLBACK;
+    } finally {
+      if (reply) addMessage({ from: "assistant", text: reply }, newToken);
+      else if (newToken) setChat((c) => ({ ...c, token: newToken }));
+      setSending(false);
+    }
+  }
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      void send();
+    }
+  }
+
+  const tooLong = draft.length > MAX_CHARS;
+
+  return (
+    <>
+      <AnimatePresence>
+        {open && (
+          <motion.section
+            key="chat-panel"
+            role="dialog"
+            aria-label="Chat with Jikmis Assistant"
+            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.98 }}
+            transition={{ duration: 0.18 }}
+            className={cn(
+              "fixed z-[60] flex flex-col overflow-hidden rounded-3xl border border-navy-100 bg-white shadow-[0_24px_60px_-20px_rgba(10,21,38,0.45)]",
+              "inset-x-3 bottom-24 top-20 sm:inset-x-auto sm:right-4 sm:top-auto sm:h-[560px] sm:max-h-[calc(100dvh-8rem)] sm:w-[380px]",
+              "lg:bottom-24 lg:right-6"
+            )}
+          >
+            <header className="flex items-center justify-between gap-3 bg-navy-900 px-4 py-3 text-white">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">Jikmis Assistant</p>
+                <p className="truncate text-xs text-white/70">Usually replies in seconds</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close chat"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </header>
+
+            <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-navy-50/60 px-4 py-4" aria-live="polite">
+              <Bubble from="assistant">
+                {"Namaste! 🙏 I'm Jikmis Assistant. Ask me about rooms, prices, dates or the apartment.\nNamaste! Room, price, date ra apartment ko barema sodhnuhos."}
+              </Bubble>
+              {chat.messages.map((m, i) => (
+                <Bubble key={i} from={m.from}>
+                  {m.text}
+                </Bubble>
+              ))}
+              {sending && (
+                <div className="flex items-center gap-2 text-xs text-navy-500">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Typing…
+                </div>
+              )}
+            </div>
+
+            <form
+              className="border-t border-navy-100 bg-white p-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send();
+              }}
+            >
+              <div className="flex items-end gap-2">
+                <label htmlFor="jikmis-chat-input" className="sr-only">
+                  Your message
+                </label>
+                <textarea
+                  id="jikmis-chat-input"
+                  ref={inputRef}
+                  rows={1}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={onKeyDown}
+                  placeholder="Type your message…"
+                  className="max-h-28 min-h-[44px] flex-1 resize-none rounded-2xl border border-navy-200 bg-white px-3 py-2.5 text-base text-navy-900 placeholder:text-navy-400 focus:border-gold-400 focus:outline-none sm:text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={sending || !draft.trim() || tooLong}
+                  aria-label="Send message"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gold-500 text-white shadow-[0_8px_20px_-8px_rgba(217,132,60,0.8)] transition-colors hover:bg-gold-600 disabled:opacity-50"
+                >
+                  <Send className="h-4 w-4" />
+                </button>
+              </div>
+              {tooLong ? (
+                <p className="mt-1.5 text-xs text-red-600">Please keep your message under {MAX_CHARS} characters.</p>
+              ) : (
+                <p className="mt-1.5 text-[11px] leading-snug text-navy-400">
+                  AI answers can be wrong. Reception confirms all bookings and prices.
+                </p>
+              )}
+            </form>
+          </motion.section>
+        )}
+      </AnimatePresence>
+
+      <motion.button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-label={open ? "Close chat" : "Chat with us"}
+        aria-expanded={open}
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.95 }}
+        className={cn(
+          "fixed bottom-24 right-4 z-[60] h-14 w-14 items-center justify-center rounded-full bg-gold-500 text-white shadow-[0_12px_30px_-10px_rgba(217,132,60,0.9)] hover:bg-gold-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 lg:bottom-6 lg:right-6",
+          // While the chat is open on phones/tablets the panel has its own close button.
+          open ? "hidden lg:flex" : "flex"
+        )}
+        style={{ marginBottom: "env(safe-area-inset-bottom)" }}
+      >
+        {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
+      </motion.button>
+    </>
+  );
+}
+
+function Bubble({ from, children }: { from: ChatMessage["from"]; children: string }) {
+  const guest = from === "guest";
+  return (
+    <div className={cn("flex", guest ? "justify-end" : "justify-start")}>
+      <div
+        className={cn(
+          "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
+          guest ? "rounded-br-md bg-navy-900 text-white" : "rounded-bl-md bg-white text-navy-800 shadow-sm"
+        )}
+      >
+        {guest ? children : renderText(children)}
+      </div>
+    </div>
+  );
+}
