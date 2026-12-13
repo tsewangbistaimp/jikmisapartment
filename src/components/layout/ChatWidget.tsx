@@ -4,7 +4,7 @@ import { MessageCircle, Send, X, Loader2 } from "lucide-react";
 import { SITE } from "@/data/content";
 import { cn } from "@/lib/utils";
 
-// Jikmis Assistant: the website chat button (AI assistant, Step 5).
+// Jikmis Assistant: the website chat button (AI assistant, Steps 5 and 8).
 //
 // It only talks to the "assistant-chat" Supabase Edge Function. That function
 // holds the AI key and every rule (AI on/off, budget, limits); this file has
@@ -25,9 +25,34 @@ const MAX_KEPT_MESSAGES = 60;
 
 const FALLBACK = `Sorry, I'm having trouble answering right now. Please message reception on WhatsApp: ${SITE.phone}.`;
 
+interface ChatVideo {
+  url: string;
+  title: string;
+}
+
 interface ChatMessage {
   from: "guest" | "assistant";
   text: string;
+  /** A room video the server attached to the reply (AI assistant, Step 8). */
+  video?: ChatVideo;
+}
+
+// Only videos stored in this site's own Supabase "site-media" bucket are ever
+// played, whatever the server sends back.
+function safeVideo(value: unknown): ChatVideo | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const v = value as { type?: unknown; url?: unknown; title?: unknown };
+  if (v.type !== undefined && v.type !== "video") return undefined;
+  if (typeof v.url !== "string") return undefined;
+  try {
+    const u = new URL(v.url);
+    const base = SUPABASE_URL ? new URL(SUPABASE_URL) : null;
+    if (u.protocol !== "https:" || !base || u.host !== base.host) return undefined;
+    if (!u.pathname.startsWith("/storage/v1/object/public/site-media/")) return undefined;
+  } catch {
+    return undefined;
+  }
+  return { url: v.url, title: typeof v.title === "string" ? v.title.slice(0, 120) : "Room video" };
 }
 
 interface StoredChat {
@@ -44,7 +69,7 @@ function loadChat(): StoredChat {
       ? parsed.messages.filter(
           (m): m is ChatMessage =>
             !!m && (m.from === "guest" || m.from === "assistant") && typeof m.text === "string"
-        )
+        ).map((m) => ({ from: m.from, text: m.text, video: safeVideo(m.video) }))
       : [];
     return { token: typeof parsed.token === "string" ? parsed.token : undefined, messages };
   } catch {
@@ -126,6 +151,7 @@ export function ChatWidget() {
 
     let reply = FALLBACK;
     let newToken: string | undefined;
+    let video: ChatVideo | undefined;
     try {
       if (!ENDPOINT || !SUPABASE_ANON_KEY) throw new Error("Chat is not configured");
       const res = await fetch(ENDPOINT, {
@@ -138,7 +164,7 @@ export function ChatWidget() {
         body: JSON.stringify(chat.token ? { message: text, token: chat.token } : { message: text }),
       });
       const data = (await res.json().catch(() => null)) as
-        | { status?: string; reply?: string | null; token?: string; error?: string }
+        | { status?: string; reply?: string | null; token?: string; error?: string; media?: unknown }
         | null;
       if (data?.status === "invalid") {
         // A broken or old chat token: start a fresh chat next time.
@@ -147,13 +173,14 @@ export function ChatWidget() {
       } else if (data && typeof data.reply === "string" && data.reply.trim()) {
         reply = data.reply;
         newToken = typeof data.token === "string" ? data.token : undefined;
+        video = Array.isArray(data.media) ? data.media.map(safeVideo).find(Boolean) : undefined;
       } else if (data && data.reply === null) {
         reply = "";
       }
     } catch {
       reply = FALLBACK;
     } finally {
-      if (reply) addMessage({ from: "assistant", text: reply }, newToken);
+      if (reply) addMessage({ from: "assistant", text: reply, ...(video ? { video } : {}) }, newToken);
       else if (newToken) setChat((c) => ({ ...c, token: newToken }));
       setSending(false);
     }
@@ -206,9 +233,10 @@ export function ChatWidget() {
                 {"Namaste! 🙏 I'm Jikmis Assistant. Ask me about rooms, prices, dates or the apartment.\nNamaste! Room, price, date ra apartment ko barema sodhnuhos."}
               </Bubble>
               {chat.messages.map((m, i) => (
-                <Bubble key={i} from={m.from}>
-                  {m.text}
-                </Bubble>
+                <React.Fragment key={i}>
+                  <Bubble from={m.from}>{m.text}</Bubble>
+                  {m.video && <VideoBubble video={m.video} />}
+                </React.Fragment>
               ))}
               {sending && (
                 <div className="flex items-center gap-2 text-xs text-navy-500">
@@ -291,6 +319,24 @@ function Bubble({ from, children }: { from: ChatMessage["from"]; children: strin
       >
         {guest ? children : renderText(children)}
       </div>
+    </div>
+  );
+}
+
+function VideoBubble({ video }: { video: ChatVideo }) {
+  return (
+    <div className="flex justify-start">
+      <figure className="w-[85%] overflow-hidden rounded-2xl rounded-bl-md bg-white shadow-sm">
+        <video
+          src={video.url}
+          controls
+          playsInline
+          preload="metadata"
+          className="aspect-video w-full bg-navy-900 object-contain"
+          aria-label={video.title}
+        />
+        <figcaption className="px-3 py-2 text-xs text-navy-500">{video.title}</figcaption>
+      </figure>
     </div>
   );
 }
