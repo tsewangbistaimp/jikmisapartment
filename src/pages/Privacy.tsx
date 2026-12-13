@@ -42,9 +42,29 @@ export default function Privacy() {
             <h2>How We Use Your Information</h2>
             <p>
               Your information is used to confirm and manage your booking, send you booking emails (such as your booking
-              request and confirmation), communicate with you about your stay, and comply
-              with local guest registration requirements. We do not sell or share your personal information with third
+              request and confirmation), communicate with you about your stay, comply
+              with local guest registration requirements and, if you agree, send you WhatsApp messages about your booking. We do not sell or share your personal information with third
               parties for marketing purposes.
+            </p>
+          </div>
+
+          <div>
+            <h2>WhatsApp Messages</h2>
+            <p>
+              If you agree to receive booking updates on WhatsApp, we send your booking confirmation, payment updates and PDF
+              invoices to your phone number through Meta&rsquo;s official WhatsApp Business service. To do this, your name,
+              phone number and booking and payment details are shared with Meta (WhatsApp) only to deliver these messages. We
+              do not send marketing messages on WhatsApp. You can ask us to stop at any time by replying on WhatsApp or
+              contacting us at {SITE.email}.
+            </p>
+          </div>
+
+          <div>
+            <h2>Payments</h2>
+            <p>
+              We keep a record of each payment for your booking (the amount, date and payment method) so we can show your
+              balance and issue invoices. eSewa payments are processed by eSewa; we never see or store your eSewa password,
+              PIN or card details.
             </p>
           </div>
 
