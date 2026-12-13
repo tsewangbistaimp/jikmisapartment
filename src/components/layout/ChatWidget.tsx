@@ -4,7 +4,7 @@ import { MessageCircle, Send, X, Loader2, FileText } from "lucide-react";
 import { SITE } from "@/data/content";
 import { cn } from "@/lib/utils";
 
-// Jikmis Assistant: the website chat button (AI assistant, Steps 5, 8 and 10).
+// Jikmis Assistant: the website chat button (AI assistant, Steps 5, 8, 10 and 13).
 //
 // It only talks to the "assistant-chat" Supabase Edge Function. That function
 // holds the AI key and every rule (AI on/off, budget, limits); this file has
@@ -31,7 +31,8 @@ interface ChatVideo {
 }
 
 interface ChatMessage {
-  from: "guest" | "assistant";
+  /** staff = a reply from reception after they took over the chat (Step 13). */
+  from: "guest" | "assistant" | "staff";
   text: string;
   /** A room video the server attached to the reply (AI assistant, Step 8). */
   video?: ChatVideo;
@@ -94,7 +95,12 @@ function safeDocs(value: unknown): ChatDoc[] | undefined {
 interface StoredChat {
   token?: string;
   messages: ChatMessage[];
+  /** Time of the newest reception reply already shown, so it isn't shown twice. */
+  lastStaffAt?: string;
 }
+
+/** How often an open chat asks for new replies from reception. */
+const POLL_MS = 5000;
 
 function loadChat(): StoredChat {
   try {
@@ -104,10 +110,14 @@ function loadChat(): StoredChat {
     const messages = Array.isArray(parsed.messages)
       ? parsed.messages.filter(
           (m): m is ChatMessage =>
-            !!m && (m.from === "guest" || m.from === "assistant") && typeof m.text === "string"
+            !!m && (m.from === "guest" || m.from === "assistant" || m.from === "staff") && typeof m.text === "string"
         ).map((m) => ({ from: m.from, text: m.text, video: safeVideo(m.video), docs: safeDocs(m.docs) }))
       : [];
-    return { token: typeof parsed.token === "string" ? parsed.token : undefined, messages };
+    return {
+      token: typeof parsed.token === "string" ? parsed.token : undefined,
+      messages,
+      lastStaffAt: typeof parsed.lastStaffAt === "string" ? parsed.lastStaffAt : undefined,
+    };
   } catch {
     return { messages: [] };
   }
@@ -117,7 +127,11 @@ function saveChat(chat: StoredChat) {
   try {
     sessionStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ token: chat.token, messages: chat.messages.slice(-MAX_KEPT_MESSAGES) })
+      JSON.stringify({
+        token: chat.token,
+        messages: chat.messages.slice(-MAX_KEPT_MESSAGES),
+        lastStaffAt: chat.lastStaffAt,
+      })
     );
   } catch {
     // Private mode / storage full: the chat still works, it just isn't remembered.
@@ -175,7 +189,57 @@ export function ChatWidget() {
   }, [open]);
 
   const addMessage = (m: ChatMessage, token?: string) =>
-    setChat((c) => ({ token: token ?? c.token, messages: [...c.messages, m] }));
+    setChat((c) => ({ ...c, token: token ?? c.token, messages: [...c.messages, m] }));
+
+  // While the chat is open, ask every few seconds for new replies from
+  // reception (only after reception takes over a chat do any exist). This call
+  // never uses the AI, so it costs nothing.
+  const chatRef = React.useRef(chat);
+  chatRef.current = chat;
+  React.useEffect(() => {
+    if (!open || !chat.token || !ENDPOINT || !SUPABASE_ANON_KEY) return;
+    let stopped = false;
+    let busy = false;
+    const poll = async () => {
+      const current = chatRef.current;
+      if (busy || stopped || !current.token) return;
+      busy = true;
+      try {
+        const res = await fetch(ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          },
+          body: JSON.stringify({ action: "poll", token: current.token, after: current.lastStaffAt }),
+        });
+        const data = (await res.json().catch(() => null)) as
+          | { status?: string; messages?: { text?: unknown; at?: unknown }[] }
+          | null;
+        if (stopped || data?.status !== "ok" || !Array.isArray(data.messages)) return;
+        const fresh = data.messages
+          .filter((m): m is { text: string; at: string } => typeof m?.text === "string" && typeof m?.at === "string")
+          .filter((m) => !current.lastStaffAt || m.at > current.lastStaffAt);
+        if (fresh.length === 0) return;
+        setChat((c) => ({
+          ...c,
+          messages: [...c.messages, ...fresh.map((m) => ({ from: "staff" as const, text: m.text.slice(0, 2000) }))],
+          lastStaffAt: fresh[fresh.length - 1].at,
+        }));
+      } catch {
+        // Offline for a moment: try again next time.
+      } finally {
+        busy = false;
+      }
+    };
+    poll();
+    const timer = window.setInterval(poll, POLL_MS);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [open, chat.token]);
 
   async function send() {
     const text = draft.trim();
@@ -349,7 +413,8 @@ export function ChatWidget() {
 function Bubble({ from, children }: { from: ChatMessage["from"]; children: string }) {
   const guest = from === "guest";
   return (
-    <div className={cn("flex", guest ? "justify-end" : "justify-start")}>
+    <div className={cn("flex flex-col", guest ? "items-end" : "items-start")}>
+      {from === "staff" && <span className="mb-1 ml-1 text-[11px] font-medium text-gold-700">Reception</span>}
       <div
         className={cn(
           "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
