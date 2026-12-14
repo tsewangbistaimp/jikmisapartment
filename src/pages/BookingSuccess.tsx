@@ -8,11 +8,21 @@ import type { PublicBookingResult } from "@/lib/database.types";
 import { Container, Section } from "@/components/ui/layout-primitives";
 import { Button } from "@/components/ui/button";
 import { useSEO } from "@/hooks/useSEO";
+import { useGoogleGuest } from "@/hooks/useGoogleGuest";
+import { EsewaPayBox } from "@/components/payment/EsewaPayBox";
+
+// Online eSewa payment is switched on per environment (Vercel → Settings →
+// Environment Variables → VITE_ESEWA_ENABLED=true). Off by default, so the
+// live site keeps showing only the QR + WhatsApp option until it is ready.
+const ESEWA_ENABLED = import.meta.env.VITE_ESEWA_ENABLED === "true";
 
 export default function BookingSuccess() {
   useSEO("Booking Request Submitted");
   const location = useLocation() as { state?: { booking?: PublicBookingResult } };
   const booking = location.state?.booking;
+  // Online eSewa payment is only for guests signed in with Google (the
+  // server checks this again). Everyone else keeps the QR + WhatsApp option.
+  const { guest } = useGoogleGuest();
 
   if (!booking) {
     return <Navigate to="/rooms" replace />;
@@ -88,6 +98,8 @@ export default function BookingSuccess() {
             <span className="font-display text-xl font-semibold text-navy-900">{formatCurrency(booking.total_amount)}</span>
           </div>
         </motion.div>
+
+        {ESEWA_ENABLED && guest && booking.booking_status === "pending_approval" && <EsewaPayBox booking={booking} />}
 
         <motion.div
           variants={fadeUp}
