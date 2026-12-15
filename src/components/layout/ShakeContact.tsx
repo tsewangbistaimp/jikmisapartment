@@ -19,6 +19,11 @@ const COOLDOWN_MS = 3000; // after opening, ignore further shakes briefly
 const CALL_NUMBER_DISPLAY = "+977 9863594966";
 const CALL_NUMBER_TEL = "tel:+9779863594966";
 const IOS_DENIED_KEY = "jikmis-shake-permission-denied";
+// The same popup also opens by itself once per visit, shortly after the
+// website first loads. Remembered in sessionStorage, so it won't reappear
+// while the visitor moves between pages, but does on their next visit.
+const WELCOME_SHOWN_KEY = "jikmis-contact-popup-shown";
+const WELCOME_DELAY_MS = 1500;
 
 type MotionWithPermission = typeof DeviceMotionEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
 
@@ -121,6 +126,24 @@ export function ShakeContact() {
     };
     window.addEventListener("click", ask, { once: true });
     return () => window.removeEventListener("click", ask);
+  }, []);
+
+  // Open automatically once per visit when the website is first opened.
+  React.useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(WELCOME_SHOWN_KEY) === "1") return;
+    } catch {
+      /* storage unavailable: still show it once for this page load */
+    }
+    const timer = window.setTimeout(() => {
+      try {
+        window.sessionStorage.setItem(WELCOME_SHOWN_KEY, "1");
+      } catch {
+        /* ignore */
+      }
+      setOpen(true);
+    }, WELCOME_DELAY_MS);
+    return () => window.clearTimeout(timer);
   }, []);
 
   React.useEffect(() => {
