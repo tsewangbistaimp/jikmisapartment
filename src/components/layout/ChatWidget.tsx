@@ -179,6 +179,16 @@ export function ChatWidget() {
     if (open) inputRef.current?.focus();
   }, [open]);
 
+  // Phones: while the full-screen chat is open, the page behind it must not scroll.
+  React.useEffect(() => {
+    if (!open || !window.matchMedia("(max-width: 639px)").matches) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
+
   React.useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -310,12 +320,18 @@ export function ChatWidget() {
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
             transition={{ duration: 0.18 }}
             className={cn(
-              "fixed z-[60] flex flex-col overflow-hidden rounded-3xl border border-navy-100 bg-white shadow-[0_24px_60px_-20px_rgba(10,21,38,0.45)]",
-              "inset-x-3 bottom-24 top-20 sm:inset-x-auto sm:right-4 sm:top-auto sm:h-[560px] sm:max-h-[calc(100dvh-8rem)] sm:w-[380px]",
+              "fixed z-[60] flex flex-col overflow-hidden bg-white",
+              // Phones: the chat fills the whole screen; the X at the top closes it.
+              "inset-0 h-[100dvh]",
+              // Larger screens: a floating panel above the chat button.
+              "sm:inset-auto sm:bottom-24 sm:right-4 sm:h-[560px] sm:max-h-[calc(100dvh-8rem)] sm:w-[380px] sm:rounded-3xl sm:border sm:border-navy-100 sm:shadow-[0_24px_60px_-20px_rgba(10,21,38,0.45)]",
               "lg:bottom-24 lg:right-6"
             )}
           >
-            <header className="flex items-center justify-between gap-3 bg-navy-900 px-4 py-3 text-white">
+            <header
+              className="flex items-center justify-between gap-3 bg-navy-900 px-4 py-3 text-white"
+              style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}
+            >
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">Jikmis Assistant</p>
                 <p className="truncate text-xs text-white/70">Usually replies in seconds</p>
@@ -324,7 +340,7 @@ export function ChatWidget() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close chat"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 sm:h-9 sm:w-9 sm:bg-transparent sm:hover:bg-white/10"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -350,6 +366,7 @@ export function ChatWidget() {
 
             <form
               className="border-t border-navy-100 bg-white p-3"
+              style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
               onSubmit={(e) => {
                 e.preventDefault();
                 void send();
