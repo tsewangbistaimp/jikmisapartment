@@ -1,4 +1,4 @@
-// Meta (Facebook) Pixel for the "Jikmis Apartment Bookings" dataset.
+// Meta (Facebook) Pixel (ID from the Meta Pixel Code snippet in Events Manager).
 // The ID is public (it's visible in every page's network traffic), so it's kept
 // here as the default. To use a different pixel, set VITE_META_PIXEL_ID in .env
 // locally or in Vercel → Project → Settings → Environment Variables.
@@ -18,7 +18,7 @@ declare global {
   }
 }
 
-const DEFAULT_PIXEL_ID = "1070025838830916";
+const DEFAULT_PIXEL_ID = "1182989081128496";
 const PIXEL_ID = (import.meta.env.VITE_META_PIXEL_ID as string | undefined)?.trim() || DEFAULT_PIXEL_ID;
 
 let initialised = false;
