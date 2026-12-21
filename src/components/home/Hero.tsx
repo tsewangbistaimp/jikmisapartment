@@ -107,13 +107,6 @@ export function Hero() {
           <h1 className="max-w-2xl font-display text-5xl font-semibold leading-[1.1] sm:text-6xl lg:text-7xl">
             Your Apartment in Boudha, <span className="text-gold-300 lg:text-gold-500">Steps From the Stupa</span>
           </h1>
-          {/* Pixel art: drawn at a fixed width with pixelated scaling so the pixels stay crisp. */}
-          <img
-            src="/mypixel.png"
-            alt="Pixel art illustration of Jikmis Apartment"
-            width={300}
-            className="mt-6 h-auto w-[300px] max-w-full [image-rendering:pixelated]"
-          />
           <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/85 lg:text-navy-500">
             Jikmis Apartment offers fully-equipped serviced apartments in Boudha, Kathmandu, designed for comfort whether you're staying a night or a month. Book directly, always at our best rate.
           </p>
