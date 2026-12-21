@@ -18,7 +18,7 @@ declare global {
   }
 }
 
-const DEFAULT_PIXEL_ID = "1182989081128496";
+const DEFAULT_PIXEL_ID = "1722255589629068";
 const PIXEL_ID = (import.meta.env.VITE_META_PIXEL_ID as string | undefined)?.trim() || DEFAULT_PIXEL_ID;
 
 let initialised = false;
