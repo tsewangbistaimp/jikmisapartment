@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Building2, MapPin, Phone, Mail, Clock } from "lucide-react";
 import { SITE } from "@/data/content";
+import { ThemePicker } from "@/components/layout/ThemePicker";
 import { Container } from "@/components/ui/layout-primitives";
 
 // lucide-react no longer ships brand/social icons, so these are small inline SVGs.
@@ -29,6 +30,7 @@ const FOOTER_LINKS = [
   { to: "/amenities", label: "Amenities" },
   { to: "/nearby", label: "Nearby Attractions" },
   { to: "/jimkis-farm-donkhang", label: "Jimki's Farm & Donkhang" },
+  { to: "/my-bookings", label: "My bookings" },
   { to: "/contact", label: "Contact" },
 ];
 
@@ -109,6 +111,7 @@ export function Footer() {
       <div className="border-t border-white/10 py-6">
         <Container className="flex flex-col items-center justify-between gap-2 text-xs text-navy-400 sm:flex-row">
           <p>© {new Date().getFullYear()} {SITE.name}. All rights reserved.</p>
+          <ThemePicker />
           <p>Reservations powered by the Jikmis Apartment booking system.</p>
         </Container>
       </div>

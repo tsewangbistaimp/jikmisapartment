@@ -87,10 +87,10 @@ export default function JimkisFarmDonkhang() {
                 variants={staggerItem}
                 className="rounded-2xl border border-slate-100 p-6 transition-colors hover:border-gold-200"
               >
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-50 text-navy-700">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-ink-50 text-ink-700">
                   <card.icon className="h-5 w-5" />
                 </div>
-                <p className="mt-4 font-display text-lg font-semibold text-navy-900">{card.title}</p>
+                <p className="mt-4 font-display text-lg font-semibold text-ink-900">{card.title}</p>
                 <p className="mt-1 text-sm text-slate-500">{card.description}</p>
                 <ul className="mt-4 space-y-2">
                   {card.items.map((item) => (
@@ -104,10 +104,10 @@ export default function JimkisFarmDonkhang() {
             ))}
           </motion.div>
 
-          <div className="mt-10 flex flex-col items-center justify-center gap-4 rounded-2xl bg-navy-50 px-6 py-8 text-center sm:flex-row sm:justify-around sm:text-left">
+          <div className="mt-10 flex flex-col items-center justify-center gap-4 rounded-2xl bg-ink-50 px-6 py-8 text-center sm:flex-row sm:justify-around sm:text-left">
             {FARM_HIGHLIGHTS.map((h) => (
-              <div key={h.label} className="flex items-center gap-2.5 text-sm font-medium text-navy-800">
-                <h.icon className="h-4 w-4 text-gold-600" />
+              <div key={h.label} className="flex items-center gap-2.5 text-sm font-medium text-ink-800">
+                <h.icon className="h-4 w-4 text-accent-600" />
                 {h.label}
               </div>
             ))}

@@ -15,7 +15,7 @@ export function Eyebrow({ className, children, ...props }: React.HTMLAttributes<
   return (
     <div className={cn("mb-3 flex items-center gap-3", className)} {...props}>
       <span className="h-px w-8 gold-rule" />
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">{children}</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-600">{children}</p>
     </div>
   );
 }
@@ -44,11 +44,11 @@ export function SectionHeading({
       {eyebrow && (
         <div className={cn("mb-3 flex items-center gap-3", align === "center" && "justify-center")}>
           <span className="h-px w-8 gold-rule" />
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">{eyebrow}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-600">{eyebrow}</p>
           {align === "center" && <span className="h-px w-8 gold-rule" />}
         </div>
       )}
-      <h2 className="text-3xl font-semibold text-navy-900 sm:text-4xl">{title}</h2>
+      <h2 className="text-3xl font-semibold text-ink-900 sm:text-4xl">{title}</h2>
       {description && <p className="mt-4 text-base leading-relaxed text-slate-500">{description}</p>}
     </motion.div>
   );

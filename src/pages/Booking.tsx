@@ -4,7 +4,7 @@ import { BookingForm } from "@/components/booking/BookingForm";
 import { useSEO } from "@/hooks/useSEO";
 
 export default function Booking() {
-  useSEO("Book Online", "Reserve your apartment in Boudha directly with Jikmis Apartment — instant confirmation, best rate guaranteed.");
+  useSEO("Book Online", "Reserve your apartment in Boudha directly with Jikmis Apartment — send a request and we confirm it after your advance payment.");
   const [searchParams] = useSearchParams();
   const roomId = searchParams.get("room") ?? undefined;
 
@@ -14,7 +14,7 @@ export default function Booking() {
         <Container>
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold-400">Reserve Your Stay</p>
           <h1 className="mt-3 font-display text-4xl font-semibold sm:text-5xl">Book Online</h1>
-          <p className="mx-auto mt-4 max-w-xl text-navy-200">Instant confirmation, best rate guaranteed, no booking fees.</p>
+          <p className="mx-auto mt-4 max-w-xl text-navy-200">Send a request. We confirm it after your advance payment. Best rate guaranteed, no booking fees.</p>
         </Container>
       </div>
 

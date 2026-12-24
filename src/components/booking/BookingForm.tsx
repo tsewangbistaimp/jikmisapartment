@@ -1,27 +1,47 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
-import { CalendarDays, Users, ShieldCheck, TrendingDown, Clock, CheckCircle2, AlertTriangle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, MessageCircle } from "lucide-react";
 import { publicBookingFormSchema, type PublicBookingFormValues } from "@/lib/schemas";
-import { formatCurrency, nightsBetween, normalizePhoneE164, cn } from "@/lib/utils";
-import { maxGuestsFor } from "@/data/content";
+import { normalizePhoneE164, cn } from "@/lib/utils";
+import { formatDate, todayInNepal } from "@/lib/dates";
+import { advanceFor, formatCurrency, formatExact } from "@/lib/money";
+import { stayConflicts } from "@/lib/stay-ranges";
+import { hasUnconfirmedRequest, sendBooking, type SendResult } from "@/lib/send-booking";
+import { SITE, maxGuestsFor } from "@/data/content";
 import { useRooms, useDateRangeAvailability } from "@/hooks/useRooms";
-import { useCreateBooking } from "@/hooks/useCreateBooking";
+import { useRoomCalendar } from "@/hooks/useRoomCalendar";
 import { useBookingPrice } from "@/hooks/useBookingPrice";
 import { useEmailVerification } from "@/hooks/useEmailVerification";
 import { useGoogleGuest } from "@/hooks/useGoogleGuest";
 import { Label, Input, Textarea, Select, FieldError } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { AvailabilityCalendar } from "@/components/booking/AvailabilityCalendar";
 import { EmailVerificationField } from "@/components/booking/EmailVerificationField";
+import { GuestStepper } from "@/components/booking/GuestStepper";
+import { PriceSummary } from "@/components/booking/PriceSummary";
+
+const STEPS = ["Dates", "Price", "Details", "Send"] as const;
+const DETAILS = 3;
+const SEND = 4;
 
 // Going to Google and back reloads the page, so the room, dates and details
 // the guest already entered are saved here just before and restored right
 // after. sessionStorage only (this tab, cleared when it closes); the
 // passport/ID number is deliberately not saved.
 const BOOKING_DRAFT_KEY = "jikmis-booking-draft";
+
+const UNCONFIRMED_TEXT =
+  "We could not confirm that your request was received. Please check your email before trying again, or ask us on WhatsApp.";
+
+/** The step is kept in the browser history, so the phone's Back button goes
+ *  one step back instead of leaving the page. `pushed` is true when the
+ *  history entry before this one is the step before it. */
+interface StepState {
+  bookingStep?: number;
+  pushed?: boolean;
+}
 
 function GoogleIcon() {
   return (
@@ -34,51 +54,119 @@ function GoogleIcon() {
   );
 }
 
+function SummaryRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <dt className="text-slate-500">{label}</dt>
+      <dd className="min-w-0 break-words text-right font-medium text-ink-800">{children}</dd>
+    </div>
+  );
+}
+
 export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
   const navigate = useNavigate();
-  const { rooms, loading: roomsLoading } = useRooms();
-  const { createBooking, submitting, error } = useCreateBooking();
+  const location = useLocation();
+  const { rooms, loading: roomsLoading, error: roomsError, reload: reloadRooms } = useRooms();
 
+  // After "Continue" found a mistake, messages update while the guest types.
+  const [detailsTried, setDetailsTried] = React.useState(false);
   const {
     register,
-    handleSubmit,
     watch,
     setValue,
     getValues,
     reset,
+    trigger,
     control,
     formState: { errors },
   } = useForm<PublicBookingFormValues>({
     resolver: zodResolver(publicBookingFormSchema) as never,
+    mode: detailsTried ? "onChange" : "onTouched",
     defaultValues: {
       room_id: initialRoomId ?? "",
       guest_count: 1,
       check_in: "",
       check_out: "",
+      full_name: "",
+      phone: "",
+      email: "",
+      nationality: "",
+      passport_number: "",
+      notes: "",
     },
   });
 
-  const roomId = watch("room_id");
-  const checkIn = watch("check_in");
-  const checkOut = watch("check_out");
-  const nights = nightsBetween(checkIn, checkOut);
+  const values = watch();
+  const { room_id: roomId, check_in: checkIn, check_out: checkOut, guest_count: guestCount, email } = values;
   const selectedRoom = rooms.find((r) => r.id === roomId);
-  const { quote: priceQuote } = useBookingPrice(roomId, checkIn, checkOut);
-  // The calendar only lets guests tap open dates, so a fully-picked range is
-  // available by construction — this is the final check right before
-  // submit (e.g. someone else's confirmed booking landed in the last few
-  // seconds). Only a confirmed booking blocks; another guest's still-
-  // pending request never does.
-  const { available } = useDateRangeAvailability(roomId, checkIn, checkOut);
-  const guestCount = watch("guest_count");
-  const email = watch("email");
-  const emailVerification = useEmailVerification(email ?? "");
+  const maxGuests = selectedRoom ? maxGuestsFor(selectedRoom.room_type) : undefined;
+
+  const calendar = useRoomCalendar(roomId || undefined);
+  const price = useBookingPrice(roomId, checkIn, checkOut);
+  const availability = useDateRangeAvailability(roomId, checkIn, checkOut);
+  const emailVerification = useEmailVerification(email);
   const google = useGoogleGuest();
   const googleGuest = google.guest;
   // Email is verified either by Google (checked again on the server) or by
   // the 6-digit code.
   const emailReady = !!googleGuest || emailVerification.verified;
 
+  const datesSelected = !!checkIn && !!checkOut;
+  // Booked by someone else after this guest chose the dates.
+  const datesTaken = datesSelected && (availability.status === "booked" || stayConflicts(checkIn, checkOut, calendar.ranges));
+  const datesReady = !!roomId && datesSelected && checkIn >= todayInNepal() && !datesTaken;
+  const detailsReady = emailReady && publicBookingFormSchema.safeParse(values).success;
+
+  // ---- steps ----
+  const stepState = (location.state ?? {}) as StepState;
+  const furthest = !datesReady ? 1 : !detailsReady ? DETAILS : SEND;
+  const [sending, setSending] = React.useState(false);
+  const [locked, setLocked] = React.useState(false);
+  // While a request is on its way or not confirmed, stay on the last step.
+  const step = sending || locked ? SEND : Math.min(Math.max(stepState.bookingStep ?? 1, 1), furthest);
+  const [stepError, setStepError] = React.useState<string | null>(null);
+  const headingRef = React.useRef<HTMLHeadingElement>(null);
+  const shownStep = React.useRef(step);
+
+  const goTo = React.useCallback(
+    (bookingStep: number, how: "push" | "replace") => {
+      const state: StepState = { bookingStep, pushed: how === "push" };
+      navigate({ pathname: location.pathname, search: location.search }, { state, replace: how === "replace" });
+    },
+    [navigate, location.pathname, location.search]
+  );
+
+  function goBack() {
+    if (stepState.pushed && stepState.bookingStep === step) navigate(-1);
+    else goTo(step - 1, "replace");
+  }
+
+  // The history can ask for a step that is not possible any more (the page was
+  // refreshed, or the dates were taken). Forget it, or the form would jump
+  // ahead by itself as soon as new dates are chosen.
+  React.useEffect(() => {
+    if (!sending && !locked && (stepState.bookingStep ?? 1) > step) goTo(step, "replace");
+  }, [sending, locked, stepState.bookingStep, step, goTo]);
+
+  React.useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    setStepError(null);
+    headingRef.current?.focus({ preventScroll: true });
+    headingRef.current?.closest("form")?.scrollIntoView({ block: "start" });
+  }, [step]);
+
+  // Ask for the price and the free dates again on the last step, in case
+  // something changed while the guest was typing.
+  const reloadPrice = price.reload;
+  const reloadAvailability = availability.reload;
+  React.useEffect(() => {
+    if (step !== SEND) return;
+    reloadPrice();
+    reloadAvailability();
+  }, [step, reloadPrice, reloadAvailability]);
+
+  // ---- Google sign-in ----
   // Restore what the guest typed before going to Google.
   React.useEffect(() => {
     const saved = sessionStorage.getItem(BOOKING_DRAFT_KEY);
@@ -86,10 +174,11 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
     sessionStorage.removeItem(BOOKING_DRAFT_KEY);
     try {
       reset({ ...getValues(), ...(JSON.parse(saved) as Partial<PublicBookingFormValues>) });
+      goTo(DETAILS, "replace");
     } catch {
       // ignore a broken draft
     }
-  }, [reset, getValues]);
+  }, [reset, getValues, goTo]);
 
   // Fill in name and email from Google.
   React.useEffect(() => {
@@ -113,327 +202,418 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
     setValue("email", "");
     emailVerification.reset();
   }
-  const maxGuests = selectedRoom ? maxGuestsFor(selectedRoom.room_type) : undefined;
-  const overCapacity = !!maxGuests && guestCount > maxGuests;
-  const datesSelected = !!checkIn && !!checkOut;
 
-  // Picking a different room resets the date selection, since availability
-  // is per-room.
+  // ---- room and guests ----
+  // The booked days belong to one room, so another room starts without dates.
   function handleRoomChange(newRoomId: string) {
     setValue("room_id", newRoomId, { shouldValidate: true });
     setValue("check_in", "");
     setValue("check_out", "");
+    const room = rooms.find((r) => r.id === newRoomId);
+    const max = room && maxGuestsFor(room.room_type);
+    if (max && getValues("guest_count") > max) setValue("guest_count", max);
   }
 
-  const onSubmit = handleSubmit(async (values) => {
-    if (!values.room_id) {
-      toast.error("Please select a room");
+  // ---- sending ----
+  const sendingRef = React.useRef(false); // set at once, so a double tap can't send twice
+  const [sendError, setSendError] = React.useState<string | null>(null);
+  // A request from before this page was opened or refreshed had no clear answer.
+  const [unsureBefore] = React.useState(hasUnconfirmedRequest);
+  const [checkedEmail, setCheckedEmail] = React.useState(false);
+  const mounted = React.useRef(true);
+  React.useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  function showResult(result: SendResult) {
+    if (!mounted.current) return;
+    if (result.kind === "sent") {
+      navigate("/booking-success", { state: { booking: result.booking } });
       return;
     }
-    if (!googleGuest && (!emailVerification.verified || !emailVerification.verificationToken)) {
-      toast.error("Please verify your email address before booking");
+    if (result.kind === "unconfirmed") {
+      setLocked(true);
+      // The answer may still come. Then we know what happened after all.
+      void result.late?.then((late) => {
+        if (late.kind !== "unconfirmed") showResult(late);
+      });
       return;
     }
-    const { value: normalizedPhone } = normalizePhoneE164(values.phone);
-    const result = await createBooking({
-      p_room_id: values.room_id,
-      p_check_in: values.check_in,
-      p_check_out: values.check_out,
-      p_guest_count: values.guest_count,
-      p_full_name: values.full_name,
-      p_phone: normalizedPhone,
-      p_nationality: values.nationality || null,
-      p_passport_number: values.passport_number || null,
-      p_notes: values.notes || null,
+    setLocked(false);
+    sendingRef.current = false;
+    setSendError(result.message);
+    if (result.reason === "dates") {
+      availability.reload();
+      calendar.reload();
+      goTo(1, "replace");
+    } else if (result.reason === "email") {
+      emailVerification.reset();
+      goTo(DETAILS, "replace");
+    }
+  }
+
+  async function send() {
+    if (sendingRef.current || locked) return;
+    sendingRef.current = true;
+    setSending(true);
+    setSendError(null);
+    const v = getValues();
+    const result = await sendBooking({
+      p_room_id: v.room_id,
+      p_check_in: v.check_in,
+      p_check_out: v.check_out,
+      p_guest_count: v.guest_count,
+      p_full_name: v.full_name,
+      p_phone: normalizePhoneE164(v.phone).value,
+      p_nationality: v.nationality || null,
+      p_passport_number: v.passport_number || null,
+      p_notes: v.notes || null,
       // For a Google guest the server ignores these two and uses the
       // verified email from Google instead.
-      p_email: googleGuest ? googleGuest.email : values.email,
+      p_email: googleGuest ? googleGuest.email : v.email,
       p_verification_token: googleGuest ? null : emailVerification.verificationToken,
     });
+    if (mounted.current) setSending(false);
+    showResult(result);
+  }
 
-    if (result) {
-      navigate("/booking-success", { state: { booking: result } });
+  // Everything the guest must have seen is on screen: the price from the
+  // server, and a check that the dates are still free.
+  const canSend = price.status === "ready" && availability.status === "free" && !datesTaken && (!unsureBefore || checkedEmail);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setStepError(null);
+    if (step === 1) {
+      if (!roomId) return setStepError("Please choose a room.");
+      if (!datesSelected) return setStepError("Please choose your check-in and check-out days.");
+      if (datesTaken) return setStepError("These dates are already booked. Please choose other dates.");
+      if (calendar.status !== "ready") return setStepError("Please wait until the booked days are loaded.");
+      if (availability.status === "error") {
+        availability.reload();
+        return setStepError("We could not check these dates. Please try again.");
+      }
+      if (availability.status !== "free") return setStepError("We are still checking your dates. Please try again in a moment.");
+      setSendError(null);
+      goTo(2, "push");
+    } else if (step === 2) {
+      if (price.status === "ready") goTo(DETAILS, "push");
+    } else if (step === DETAILS) {
+      setDetailsTried(true);
+      const ok = await trigger(["full_name", "phone", "email"], { shouldFocus: true });
+      if (!ok) return;
+      if (!emailReady) return setStepError("Please verify your email first, with Google or with the 6-digit code.");
+      setSendError(null);
+      goTo(SEND, "push");
+    } else if (canSend) {
+      await send();
     }
-  });
+  }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
-      <div className="rounded-3xl border border-slate-100 bg-slate-50/60 p-6">
-        <p className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-navy-800">
-          <CalendarDays className="h-4 w-4 text-gold-600" /> Stay Details
+    <form onSubmit={onSubmit} noValidate className="scroll-mt-28 space-y-6">
+      <ol aria-label="Booking steps" className="flex items-center gap-2">
+        {STEPS.map((name, i) => {
+          const n = i + 1;
+          return (
+            <li key={name} aria-current={n === step ? "step" : undefined} className="flex-1">
+              <span className={cn("block h-1.5 rounded-full", n <= step ? "bg-gold-500" : "bg-slate-200")} />
+              <span className={cn("mt-1.5 flex items-center gap-1 text-xs", n === step ? "font-semibold text-ink-900" : "text-slate-500")}>
+                {n < step && <CheckCircle2 className="h-3 w-3 text-accent-600" aria-hidden />}
+                {name}
+                {n < step && <span className="sr-only">(done)</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <h2 ref={headingRef} tabIndex={-1} className="font-display text-2xl font-semibold text-ink-900 outline-none">
+        <span className="sr-only">
+          Step {step} of {STEPS.length}:{" "}
+        </span>
+        {step === 1 ? "Choose your dates" : step === 2 ? "Check the price" : step === DETAILS ? "Your details" : "Check and send"}
+      </h2>
+
+      {sendError && (
+        <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {sendError}
         </p>
+      )}
 
-        <div>
-          <Label htmlFor="room_id">Room</Label>
-          <Controller
-            control={control}
-            name="room_id"
-            render={({ field }) => (
-              <Select
-                id="room_id"
-                name={field.name}
-                ref={field.ref}
-                value={field.value}
-                onBlur={field.onBlur}
-                onChange={(e) => handleRoomChange(e.target.value)}
-                disabled={roomsLoading}
-              >
-                <option value="">{roomsLoading ? "Loading rooms…" : "Select a room"}</option>
-                {rooms
-                  .filter((r) => r.status !== "maintenance")
-                  .map((r) => (
-                    <option key={r.id} value={r.id}>
-                      Room {r.room_number} — {r.room_type} ({formatCurrency(r.price)}/night)
-                    </option>
-                  ))}
-              </Select>
-            )}
-          />
-          <FieldError message={errors.room_id?.message} />
-        </div>
-
-        <div className="mt-6 rounded-2xl border border-slate-100 bg-white p-4 sm:p-5">
-          {!roomId ? (
-            <p className="py-6 text-center text-sm text-slate-400">Select a room above to see its live availability calendar.</p>
-          ) : (
-            <AvailabilityCalendar
-              // Remounts the calendar (and its internal availability hook)
-              // whenever the selected room changes, instead of reusing the
-              // same instance with a new roomId prop. Without this, the
-              // previous room's cached booked/pending ranges stay on screen
-              // for the brief moment before the new room's data has loaded,
-              // which could let a guest tap a date that looks open (because
-              // it was open for the OLD room) but is actually unavailable
-              // for the room they just switched to.
-              key={roomId}
-              roomId={roomId}
-              roomStatus={selectedRoom?.status}
-              checkIn={checkIn}
-              checkOut={checkOut}
-              onChange={(ci, co) => {
-                setValue("check_in", ci, { shouldValidate: true });
-                setValue("check_out", co, { shouldValidate: true });
-              }}
-            />
-          )}
-        </div>
-        <FieldError message={errors.check_in?.message ?? errors.check_out?.message} />
-
-        {datesSelected && (
-          <div
-            className={cn(
-              "mt-3 flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm",
-              available === false ? "bg-red-50 text-red-600" : available === true ? "bg-emerald-50 text-emerald-700" : "bg-slate-50 text-slate-500"
-            )}
-          >
-            {available === false ? (
-              <>
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                <span>This room is unavailable for the selected dates. Please choose different dates.</span>
-              </>
-            ) : available === true ? (
-              <>
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-                <span>Selected room is available.</span>
-              </>
-            ) : (
-              <span>Checking availability…</span>
-            )}
-          </div>
-        )}
-
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {step === 1 && (
+        <div className="space-y-5">
           <div>
-            <Label htmlFor="guest_count">Guests{maxGuests ? ` (max ${maxGuests})` : ""}</Label>
-            <Input id="guest_count" type="number" min={1} max={maxGuests} {...register("guest_count", { valueAsNumber: true })} />
-            {overCapacity ? (
-              <p className="mt-1.5 text-xs font-medium text-red-500">This room fits up to {maxGuests} guests.</p>
-            ) : (
-              <FieldError message={errors.guest_count?.message} />
-            )}
-          </div>
-
-          <div className="flex items-end">
-            {roomId && nights > 0 && available !== false && priceQuote && (
-              <div className="w-full rounded-xl bg-slate-50 px-4 py-2.5 text-sm">
-                <span className="text-slate-400">{nights} night{nights === 1 ? "" : "s"} · </span>
-                <span className="font-semibold text-navy-800">{formatCurrency(priceQuote.total_amount)} total</span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {priceQuote && available !== false && (
-          <div className="mt-4 rounded-2xl border border-slate-100 bg-white p-4 sm:p-5">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Price Breakdown</p>
-            <div className="space-y-2 text-sm">
-              <div className="flex items-center justify-between text-slate-500">
-                <span>Room Type</span>
-                <span className="font-medium text-navy-800">{selectedRoom?.room_type}</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-500">
-                <span>Daily Rate</span>
-                <span>{formatCurrency(priceQuote.daily_rate)}/night</span>
-              </div>
-              {priceQuote.monthly_rate != null && (
-                <div className="flex items-center justify-between text-slate-500">
-                  <span>Monthly Apartment Rate</span>
-                  <span>{formatCurrency(priceQuote.monthly_rate)}</span>
-                </div>
+            <Label htmlFor="room_id">Room</Label>
+            <Controller
+              control={control}
+              name="room_id"
+              render={({ field }) => (
+                <Select
+                  id="room_id"
+                  name={field.name}
+                  ref={field.ref}
+                  value={field.value}
+                  onBlur={field.onBlur}
+                  onChange={(e) => handleRoomChange(e.target.value)}
+                  disabled={roomsLoading}
+                >
+                  <option value="">{roomsLoading ? "Loading rooms…" : "Select a room"}</option>
+                  {rooms
+                    .filter((r) => r.status !== "maintenance")
+                    .map((r) => (
+                      <option key={r.id} value={r.id}>
+                        Room {r.room_number} — {r.room_type} ({formatCurrency(r.price)}/night)
+                      </option>
+                    ))}
+                </Select>
               )}
-              {priceQuote.long_term_daily_rate != null && (
-                <div className="flex items-center justify-between text-slate-500">
-                  <span>Long-Term Daily Rate</span>
-                  <span>{formatCurrency(priceQuote.long_term_daily_rate)}/night</span>
-                </div>
-              )}
-              <div className="flex items-center justify-between text-slate-500">
-                <span>Nights</span>
-                <span>{priceQuote.nights}</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-500">
-                <span>Pricing Method</span>
-                <span className="font-medium text-navy-800">
-                  {priceQuote.pricing_method === "monthly" ? "Monthly Apartment Rate" : "Daily Rate"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between border-t border-dashed border-slate-200 pt-2.5 text-base font-semibold text-navy-900">
-                <span>Grand Total</span>
-                <span>{formatCurrency(priceQuote.total_amount)}</span>
-              </div>
-            </div>
-
-            {priceQuote.pricing_method === "monthly" && (
-              <div className="mt-3 flex items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs text-emerald-700">
-                <TrendingDown className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>
-                  <span className="font-semibold">Long-Term Apartment Pricing Applied.</span> Stays of 30 nights or more are charged at
-                  the prorated long-term daily rate ({formatCurrency(priceQuote.long_term_daily_rate ?? 0)}/night = monthly rate ÷ 30)
-                  instead of the regular nightly rate — automatically, no need to ask.
-                </span>
-              </div>
+            />
+            {roomsError && (
+              <p role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-red-600">
+                {roomsError}
+                <button type="button" onClick={reloadRooms} className="underline underline-offset-2">
+                  Try again
+                </button>
+              </p>
             )}
           </div>
-        )}
-      </div>
 
-      <div className="rounded-3xl border border-slate-100 bg-slate-50/60 p-6">
-        <p className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-navy-800">
-          <Users className="h-4 w-4 text-gold-600" /> Your Details
-        </p>
-        {googleGuest ? (
-          <div className="mb-4 flex items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3">
-            {googleGuest.avatarUrl ? (
-              <img src={googleGuest.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded-full" />
+          <div className="rounded-2xl border border-slate-100 bg-surface p-3 sm:p-5">
+            {!roomId ? (
+              <p className="py-6 text-center text-sm text-slate-500">Choose a room to see its free days.</p>
             ) : (
-              <GoogleIcon />
+              <AvailabilityCalendar
+                key={roomId}
+                calendar={calendar}
+                roomStatus={selectedRoom?.status}
+                checkIn={checkIn}
+                checkOut={checkOut}
+                onChange={(ci, co) => {
+                  setStepError(null);
+                  setSendError(null);
+                  setValue("check_in", ci);
+                  setValue("check_out", co);
+                }}
+              />
             )}
-            <p className="min-w-0 flex-1 text-sm text-slate-500">
-              Signed in with Google as <span className="break-all font-medium text-navy-800">{googleGuest.email}</span>
-            </p>
-            <Button type="button" variant="ghost" size="sm" onClick={handleGoogleSignOut}>
-              Not you?
-            </Button>
           </div>
-        ) : (
-          <div className="mb-4 space-y-1.5">
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={handleGoogleSignIn}
-              disabled={google.loading}
+
+          {datesSelected && (
+            <p
+              role="status"
+              className={cn(
+                "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm",
+                datesTaken || availability.status === "error"
+                  ? "bg-red-50 text-red-700"
+                  : availability.status === "free"
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-slate-50 text-slate-600"
+              )}
             >
-              <GoogleIcon /> Continue with Google
-            </Button>
-            {google.error ? (
-              <p className="flex items-center gap-1.5 text-xs text-red-500">
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {google.error}
-              </p>
-            ) : (
-              <p className="text-center text-xs text-slate-400">Fills in your name and verified email — or enter your details below.</p>
-            )}
-          </div>
-        )}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <Label htmlFor="full_name">Full Name</Label>
-            <Input id="full_name" placeholder="As it appears on your ID" {...register("full_name")} />
-            <FieldError message={errors.full_name?.message} />
-          </div>
+              {datesTaken ? (
+                <>
+                  <AlertTriangle className="h-4 w-4 shrink-0" /> This room is already booked on these dates. Please choose other dates.
+                </>
+              ) : availability.status === "error" ? (
+                <>
+                  <AlertTriangle className="h-4 w-4 shrink-0" /> We could not check these dates.
+                  <button type="button" onClick={availability.reload} className="font-medium underline underline-offset-2">
+                    Try again
+                  </button>
+                </>
+              ) : availability.status === "free" ? (
+                <>
+                  <CheckCircle2 className="h-4 w-4 shrink-0" /> The room is free on these dates.
+                </>
+              ) : (
+                "Checking your dates…"
+              )}
+            </p>
+          )}
+
           <div>
-            <Label htmlFor="phone">Phone Number</Label>
-            <Input id="phone" type="tel" inputMode="numeric" maxLength={10} placeholder="98XXXXXXXX" {...register("phone")} />
-            <FieldError message={errors.phone?.message} />
-          </div>
-          <div className="sm:col-span-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="you@example.com"
-              readOnly={!!googleGuest}
-              className={googleGuest ? "bg-slate-50 text-slate-500" : undefined}
-              {...register("email")}
-            />
-            <FieldError message={errors.email?.message} />
-            {googleGuest ? (
-              <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-emerald-600">
-                <CheckCircle2 className="h-3.5 w-3.5" /> Email verified by Google
-              </p>
-            ) : (
-              <EmailVerificationField email={email ?? ""} disabled={!!errors.email} verification={emailVerification} />
-            )}
-          </div>
-          <div>
-            <Label htmlFor="nationality">Nationality (optional)</Label>
-            <Input id="nationality" {...register("nationality")} />
-          </div>
-          <div className="sm:col-span-2">
-            <Label htmlFor="passport_number">Passport / ID Number (optional)</Label>
-            <Input id="passport_number" {...register("passport_number")} />
-          </div>
-          <div className="sm:col-span-2">
-            <Label htmlFor="notes">Special Requests (optional)</Label>
-            <Textarea id="notes" rows={3} placeholder="Late check-in, extra bed, etc." {...register("notes")} />
+            <p className="mb-1.5 text-sm font-medium text-ink-800">Guests{maxGuests ? ` (up to ${maxGuests})` : ""}</p>
+            <GuestStepper value={guestCount} max={maxGuests} onChange={(n) => setValue("guest_count", n)} />
           </div>
         </div>
+      )}
+
+      {step === 2 && (
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">
+            Room {selectedRoom?.room_number} · {selectedRoom?.room_type}
+            <br />
+            {formatDate(checkIn)} → {formatDate(checkOut)}
+          </p>
+          <PriceSummary price={price} />
+        </div>
+      )}
+
+      {step === DETAILS && (
+        <div>
+          {googleGuest ? (
+            <div className="mb-4 flex items-center gap-3 rounded-2xl border border-slate-100 bg-surface px-4 py-3">
+              {googleGuest.avatarUrl ? (
+                <img src={googleGuest.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded-full" />
+              ) : (
+                <GoogleIcon />
+              )}
+              <p className="min-w-0 flex-1 text-sm text-slate-500">
+                Signed in with Google as <span className="break-all font-medium text-ink-800">{googleGuest.email}</span>
+              </p>
+              <Button type="button" variant="ghost" size="sm" onClick={handleGoogleSignOut}>
+                Not you?
+              </Button>
+            </div>
+          ) : (
+            <div className="mb-4 space-y-1.5">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={handleGoogleSignIn}
+                disabled={google.loading}
+              >
+                <GoogleIcon /> Continue with Google
+              </Button>
+              {google.error ? (
+                <p className="flex items-center gap-1.5 text-xs text-red-500">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {google.error}
+                </p>
+              ) : (
+                <p className="text-center text-xs text-slate-500">Fills in your name and verified email. Or enter your details below.</p>
+              )}
+            </div>
+          )}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Label htmlFor="full_name">Full Name</Label>
+              <Input id="full_name" autoComplete="name" placeholder="As it appears on your ID" aria-required aria-invalid={!!errors.full_name} aria-describedby="full_name-error" {...register("full_name")} />
+              <FieldError id="full_name-error" message={errors.full_name?.message} />
+            </div>
+            <div>
+              <Label htmlFor="phone">Phone Number</Label>
+              <Input id="phone" type="tel" autoComplete="tel-national" inputMode="numeric" maxLength={10} placeholder="98XXXXXXXX" aria-required aria-invalid={!!errors.phone} aria-describedby="phone-error" {...register("phone")} />
+              <FieldError id="phone-error" message={errors.phone?.message} />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                readOnly={!!googleGuest}
+                className={googleGuest ? "bg-slate-50 text-slate-500" : undefined}
+                aria-required
+                aria-invalid={!!errors.email}
+                aria-describedby="email-error"
+                {...register("email")}
+              />
+              <FieldError id="email-error" message={errors.email?.message} />
+              {googleGuest ? (
+                <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Email verified by Google
+                </p>
+              ) : (
+                <EmailVerificationField email={email ?? ""} disabled={!publicBookingFormSchema.shape.email.safeParse(email).success} verification={emailVerification} />
+              )}
+            </div>
+            <div>
+              <Label htmlFor="nationality">Nationality (optional)</Label>
+              <Input id="nationality" {...register("nationality")} />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="passport_number">Passport / ID Number (optional)</Label>
+              <Input id="passport_number" {...register("passport_number")} />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="notes">Special Requests (optional)</Label>
+              <Textarea id="notes" rows={3} placeholder="Late check-in, extra bed, etc." {...register("notes")} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {step === SEND && (
+        <div className="space-y-4">
+          <dl className="space-y-2.5 rounded-2xl border border-slate-100 bg-surface p-4 text-sm sm:p-5">
+            <SummaryRow label="Room">
+              Room {selectedRoom?.room_number} · {selectedRoom?.room_type}
+            </SummaryRow>
+            <SummaryRow label="Dates">
+              {formatDate(checkIn)} → {formatDate(checkOut)}
+            </SummaryRow>
+            <SummaryRow label="Guests">{guestCount}</SummaryRow>
+            <SummaryRow label="Name">{values.full_name}</SummaryRow>
+            <SummaryRow label="Phone">{values.phone}</SummaryRow>
+            <SummaryRow label="Email">{email}</SummaryRow>
+          </dl>
+          <PriceSummary price={price} />
+          {availability.status === "error" && (
+            <p role="alert" className="flex flex-wrap items-center gap-2 text-sm font-medium text-red-600">
+              We could not check that the dates are still free.
+              <button type="button" onClick={availability.reload} className="underline underline-offset-2">
+                Try again
+              </button>
+            </p>
+          )}
+          <p className="text-sm leading-relaxed text-slate-600">
+            This is a request. We confirm it after your {price.quote ? `advance payment of ${formatExact(advanceFor(price.quote.total_amount))}` : "advance payment"}.
+            To change or cancel later, write to us on WhatsApp.
+          </p>
+
+          {(locked || unsureBefore) && (
+            <div role="alert" className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">
+              <p className="font-medium">{UNCONFIRMED_TEXT}</p>
+              <ButtonLink href={SITE.social.whatsapp} target="_blank" rel="noreferrer" variant="outline" size="sm">
+                <MessageCircle className="h-4 w-4" /> Ask us on WhatsApp
+              </ButtonLink>
+              {!locked && (
+                <label className="flex items-start gap-2">
+                  <input type="checkbox" checked={checkedEmail} onChange={(e) => setCheckedEmail(e.target.checked)} className="mt-0.5 h-4 w-4 accent-gold-500" />
+                  I checked my email and no request arrived.
+                </label>
+              )}
+            </div>
+          )}
+
+          <p className="text-xs leading-relaxed text-slate-600">
+            By sending this request you agree to our{" "}
+            <Link to="/terms" target="_blank" className="font-medium text-accent-700 underline underline-offset-2">
+              Terms
+            </Link>{" "}
+            and{" "}
+            <Link to="/privacy" target="_blank" className="font-medium text-accent-700 underline underline-offset-2">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        </div>
+      )}
+
+      <FieldError message={stepError ?? undefined} />
+
+      <div className="flex gap-3">
+        {step > 1 && (
+          <Button type="button" variant="outline" size="lg" className="px-5" onClick={goBack} disabled={sending || locked}>
+            <ArrowLeft className="h-4 w-4" /> Back
+          </Button>
+        )}
+        {step < SEND ? (
+          <Button type="submit" size="lg" className="flex-1" disabled={step === 2 && price.status !== "ready"}>
+            Continue <ArrowRight className="h-4 w-4" />
+          </Button>
+        ) : (
+          <Button type="submit" size="lg" className="flex-1" loading={sending} disabled={locked || !canSend}>
+            {sending ? "Sending…" : locked ? "Not confirmed" : "Send request"}
+          </Button>
+        )}
       </div>
-
-      <FieldError message={error ?? undefined} />
-
-      <Button
-        type="submit"
-        size="lg"
-        className="w-full"
-        loading={submitting}
-        // Require an explicit "available === true" rather than merely
-        // "not false" — while the final safety check is still in flight
-        // (available === null), submitting must stay blocked, otherwise a
-        // guest who taps the button quickly could squeeze a request through
-        // before the database-backed check has actually confirmed the dates
-        // are free. The database's own overlap guard in create_public_booking()
-        // is still the ultimate authority, but the button shouldn't invite
-        // guests to race it.
-        disabled={!roomId || !datesSelected || available !== true || overCapacity || !emailReady}
-      >
-        {!roomId
-          ? "Select a Room to Continue"
-          : !datesSelected
-            ? "Select Your Dates to Continue"
-            : submitting
-              ? "Submitting your request…"
-              : available === null
-                ? "Checking availability…"
-                : "Request to Book"}
-      </Button>
-
-      <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">
-        <Clock className="h-3.5 w-3.5" /> Your request is reviewed by our team and confirmed shortly — you'll be notified once it's approved.
-      </p>
-      <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-300">
-        <ShieldCheck className="h-3 w-3" /> No payment is collected now — pricing is calculated securely on our end.
-      </p>
     </form>
   );
 }

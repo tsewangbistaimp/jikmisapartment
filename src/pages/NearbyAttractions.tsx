@@ -33,13 +33,13 @@ export default function NearbyAttractions() {
                 variants={staggerItem}
                 className="flex items-start gap-4 rounded-2xl border border-slate-100 p-6 transition-colors hover:border-gold-200"
               >
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy-50 text-navy-700">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink-50 text-ink-700">
                   <MapPin className="h-5 w-5" />
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-display text-lg font-semibold text-navy-900">{a.name}</p>
-                    <span className="rounded-full bg-gold-50 px-2.5 py-0.5 text-xs font-semibold text-gold-700">{a.distance}</span>
+                    <p className="font-display text-lg font-semibold text-ink-900">{a.name}</p>
+                    <span className="rounded-full bg-gold-50 px-2.5 py-0.5 text-xs font-semibold text-accent-700">{a.distance}</span>
                   </div>
                   <p className="mt-1 text-sm text-slate-500">{a.description}</p>
                 </div>

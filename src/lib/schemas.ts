@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { todayInNepal } from "@/lib/dates";
 import { normalizePhoneE164 } from "@/lib/utils";
 
 // Mirrors the guest/date validation rules already used by the admin app's
@@ -39,11 +40,11 @@ export const publicBookingFormSchema = z
     check_out: z.string().min(1, "Check-out date is required"),
     notes: z.string().trim().optional(),
   })
-  .refine((data) => new Date(data.check_out) > new Date(data.check_in), {
+  .refine((data) => data.check_out > data.check_in, {
     message: "Check-out must be after check-in",
     path: ["check_out"],
   })
-  .refine((data) => new Date(data.check_in) >= new Date(new Date().toDateString()), {
+  .refine((data) => data.check_in >= todayInNepal(), {
     message: "Check-in date cannot be in the past",
     path: ["check_in"],
   });
@@ -52,8 +53,6 @@ export type PublicBookingFormValues = z.infer<typeof publicBookingFormSchema>;
 
 export const contactFormSchema = z.object({
   name: z.string().trim().min(2, "Please enter your name"),
-  email: z.string().trim().email("Enter a valid email"),
-  phone: z.string().trim().optional(),
   message: z.string().trim().min(10, "Message should be at least 10 characters"),
 });
 

@@ -1,10 +1,9 @@
-import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { PROPERTY_GALLERY } from "@/data/content";
 import { staggerContainer, staggerItem } from "@/lib/motion";
 import { Container, Section, SectionHeading } from "@/components/ui/layout-primitives";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 
 // A curated slice of the real property gallery — rooftop views and the
 // surrounding property — so Home gives visitors a genuine feel for the
@@ -42,11 +41,9 @@ export function PropertyShowcase() {
         </motion.div>
 
         <div className="mt-10 text-center">
-          <Link to="/gallery">
-            <Button variant="outline">
+          <ButtonLink to="/gallery" variant="outline">
               View Full Gallery <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
+            </ButtonLink>
         </div>
       </Container>
     </Section>

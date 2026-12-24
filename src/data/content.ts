@@ -9,9 +9,8 @@
 // The contact details, location, and amenities below were pulled directly
 // from the real business info in github.com/tsewangbistaimp/Jikmis-Apartment
 // (the property's AI-receptionist knowledge base, lib/site.ts, and README —
-// all of which agree with each other on these facts). TESTIMONIALS are still
-// sample placeholders (search "TODO") since no real guest reviews were found
-// anywhere in that source — replace those with real ones when you have them.
+// all of which agree with each other on these facts). TESTIMONIALS are
+// empty until there are real guest reviews.
 // ============================================================================
 
 import type { LucideIcon } from "lucide-react";
@@ -23,6 +22,12 @@ export const SITE = {
   address: "Boudha, Kathmandu, Nepal — a 3-5 minute walk from Boudhanath Stupa",
   phone: "+977 9708538395",
   phoneAlt: "+977 9869035191",
+  // The number for "Call us" buttons. WhatsApp uses `phone`.
+  callPhone: "+977 9863594966",
+  // The eSewa account in public/images/esewa-qr.png.
+  esewaId: "9862568506",
+  checkInTime: "2:00 PM",
+  checkOutTime: "12:00 PM",
   email: "jikmisdonkhang@gmail.com",
   // Exact coordinates resolved from the property's real Google Maps pin
   // (maps.app.goo.gl/C35rXNkd5Lxam5MT8 -> "Jikmi's apartment" @27.7223124,85.3668142).
@@ -82,27 +87,10 @@ export interface Testimonial {
   rating: number;
 }
 
-// TODO: replace with real guest reviews.
-export const TESTIMONIALS: Testimonial[] = [
-  {
-    name: "Sarah M.",
-    origin: "United Kingdom",
-    quote: "Spotless apartment, incredibly comfortable bed, and the front desk team went out of their way to help us plan our trek. Would stay again in a heartbeat.",
-    rating: 5,
-  },
-  {
-    name: "Rajesh K.",
-    origin: "India",
-    quote: "Perfect location right by the stupa — walking distance to everything. The kitchen let us cook our own meals, which saved so much on a longer stay.",
-    rating: 5,
-  },
-  {
-    name: "Emma L.",
-    origin: "Australia",
-    quote: "Booked online in two minutes and check-in was seamless. The apartment was exactly as pictured, maybe even nicer.",
-    rating: 5,
-  },
-];
+// Empty on purpose: the reviews that were here were made-up samples. The
+// "Guest Reviews" part of the Home page stays hidden until real reviews from
+// real guests are added here.
+export const TESTIMONIALS: Testimonial[] = [];
 
 export const WHY_CHOOSE_US = [
   { title: "Best Rate Guaranteed", description: "Book direct and always get our lowest available rate — no third-party markup." },
@@ -141,13 +129,11 @@ export const PROPERTY_GALLERY: PhotoItem[] = [
   { url: "/images/jikmis/cafe/jikmis-cafe-mango-drink.jpg", caption: "Mango drink at the cafe" },
 ];
 
-// Supplementary photos keyed by a lowercase substring match against a room's
-// `room_type` from the live database (e.g. a room typed "Single Studio" in
-// the admin app matches the "single" key). Purely additive — the room's own
+// Extra photos for each kind of room (see getRoomTypeKey below). Purely additive — the room's own
 // `image_url` from the database is always the primary photo; these are
 // extra real photos of that room type when the admin hasn't uploaded a full
 // set yet.
-export const ROOM_TYPE_PHOTOS: Record<string, PhotoItem[]> = {
+export const ROOM_TYPE_PHOTOS: Record<RoomTypeKey, PhotoItem[]> = {
   single: [
     { url: "/images/jikmis/single-studio-bedroom.jpeg", caption: "Single Studio — bedroom" },
     { url: "/images/jikmis/single-studio-kitchen.jpeg", caption: "Single Studio — kitchen" },
@@ -176,37 +162,23 @@ export const TOUR_VIDEOS: TourVideo[] = [
   { src: "/videos/jikmis-apartment-tour-3.mp4", title: "Double Studio Room" },
 ];
 
-// Matches a room's `room_type` text (e.g. "Single Studio") against a known
-// key ("single") — shared by ROOM_TYPE_PHOTOS and ROOM_TYPE_MAX_GUESTS below
-// so both stay in sync with the same matching rule.
-export function getRoomTypeKey(roomType: string): string | undefined {
-  return Object.keys(ROOM_TYPE_MAX_GUESTS).find((k) => roomType.toLowerCase().includes(k));
+export type RoomTypeKey = "family" | "double" | "single";
+
+/** The kind of room, found in the same order as calculate_booking_price() in
+ *  the database: "family" or "2BHK" first, then "double", then "single". */
+export function getRoomTypeKey(roomType: string): RoomTypeKey | undefined {
+  const text = roomType.toLowerCase();
+  if (text.includes("family") || text.includes("2bhk")) return "family";
+  if (text.includes("double")) return "double";
+  if (text.includes("single")) return "single";
+  return undefined;
 }
 
-// The `rooms` table has no max-guests column, so this is confirmed real
-// capacity per room type (not pulled from the database). Prices are never
-// hardcoded here — those always come from the live `room.price` field.
-export const ROOM_TYPE_MAX_GUESTS: Record<string, number> = {
-  single: 2,
-  double: 3,
-  family: 5,
-};
-
-// Monthly (30-day) rate per room type, in NPR. The `rooms` table has no
-// monthly-rate column, so these are set here by the owner (nightly prices
-// still always come from the live `room.price` field).
-export const ROOM_TYPE_MONTHLY_RATE: Record<string, number> = {
-  single: 37000,
-  double: 47000,
-  family: 65000,
-};
-
-export function monthlyRateFor(roomType: string): number | undefined {
-  const key = getRoomTypeKey(roomType);
-  return key ? ROOM_TYPE_MONTHLY_RATE[key] : undefined;
-}
+// The `rooms` table has no max-guests column, so the limits are kept here.
+// Prices are never kept here: they always come from the database.
+const MAX_GUESTS: Record<RoomTypeKey, number> = { family: 5, double: 3, single: 2 };
 
 export function maxGuestsFor(roomType: string): number | undefined {
   const key = getRoomTypeKey(roomType);
-  return key ? ROOM_TYPE_MAX_GUESTS[key] : undefined;
+  return key && MAX_GUESTS[key];
 }

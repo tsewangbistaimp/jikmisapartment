@@ -55,12 +55,12 @@ export function EmailVerificationField({
           <MailCheck className="h-3.5 w-3.5" /> Send Verification Code
         </Button>
         {error && (
-          <p className="flex items-center gap-1.5 text-xs text-red-500">
+          <p className="flex items-center gap-1.5 text-xs text-red-600">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {error}
           </p>
         )}
         {!error && (
-          <p className="text-xs text-slate-400">We'll email a 6-digit code to verify this address before you can book.</p>
+          <p className="text-xs text-slate-500">We'll email a 6-digit code to verify this address before you can book.</p>
         )}
       </div>
     );
@@ -68,7 +68,7 @@ export function EmailVerificationField({
 
   if (status === "sending") {
     return (
-      <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-400">
+      <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
         <Loader2 className="h-3.5 w-3.5 animate-spin" /> Sending verification code…
       </p>
     );
@@ -83,6 +83,13 @@ export function EmailVerificationField({
           inputMode="numeric"
           maxLength={6}
           placeholder="6-digit code"
+          aria-label="6-digit code from your email"
+          autoComplete="one-time-code"
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault(); // Enter here checks the code, not the whole form
+            if (code.length === 6) void handleVerify();
+          }}
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
           className="sm:max-w-[160px]"
@@ -97,11 +104,11 @@ export function EmailVerificationField({
         </div>
       </div>
       {error ? (
-        <p className="flex items-center gap-1.5 text-xs text-red-500">
+        <p className="flex items-center gap-1.5 text-xs text-red-600">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {error}
         </p>
       ) : (
-        <p className="text-xs text-slate-400">Check {email} for your code — it expires in 10 minutes.</p>
+        <p className="text-xs text-slate-500">Check {email} for your code — it expires in 10 minutes.</p>
       )}
     </div>
   );
