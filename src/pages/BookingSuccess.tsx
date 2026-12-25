@@ -10,6 +10,12 @@ import { AdvanceCard } from "@/components/booking/AdvanceCard";
 import { ArrivalCard } from "@/components/booking/ArrivalCard";
 import { ChangeCancelButton, ChangeCancelRules } from "@/components/booking/ChangeCancel";
 import { SavedBookingDetails } from "@/components/booking/SavedBookingDetails";
+import { EsewaPayBox } from "@/components/payment/EsewaPayBox";
+import { useGoogleGuest } from "@/hooks/useGoogleGuest";
+
+/** Online eSewa payment stays hidden until the owner turns it on
+ *  (VITE_ESEWA_ENABLED=true). The QR code card below always shows. */
+const ESEWA_ENABLED = import.meta.env.VITE_ESEWA_ENABLED === "true";
 
 export default function BookingSuccess() {
   useSEO("Booking request sent");
@@ -17,6 +23,7 @@ export default function BookingSuccess() {
   const saved = useSavedBookings();
   // Opened again later (a bookmark, a new tab): show the newest saved request.
   const booking = location.state?.booking ?? saved[0];
+  const { guest } = useGoogleGuest();
 
   if (!booking) return <Navigate to="/my-bookings" replace />;
 
@@ -39,6 +46,7 @@ export default function BookingSuccess() {
             <SavedBookingDetails booking={booking} />
           </div>
 
+          {ESEWA_ENABLED && guest && <EsewaPayBox booking={booking} />}
           <AdvanceCard booking={booking} />
           <ArrivalCard />
 

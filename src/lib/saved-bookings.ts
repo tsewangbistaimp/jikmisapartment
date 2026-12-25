@@ -6,6 +6,10 @@ import { isDayISO, todayInNepal } from "@/lib/dates";
  *  email or ID here: other people may use the same browser. */
 export interface SavedBooking {
   number: string;
+  /** The booking's internal id, used only to start an eSewa payment (the
+   *  server still checks the Google sign-in owns it). Older saved requests
+   *  don't have it. */
+  id?: string;
   roomNumber: string;
   roomType: string;
   checkIn: string;
@@ -25,6 +29,7 @@ function isSaved(value: unknown): value is SavedBooking {
   return (
     !!b &&
     typeof b.number === "string" &&
+    (b.id === undefined || typeof b.id === "string") &&
     typeof b.roomNumber === "string" &&
     typeof b.roomType === "string" &&
     typeof b.nights === "number" &&
@@ -56,6 +61,7 @@ function parse(raw: string | null): SavedBooking[] {
 export function toSavedBooking(booking: PublicBookingResult): SavedBooking {
   return {
     number: booking.booking_number,
+    id: booking.booking_id,
     roomNumber: booking.room_number,
     roomType: booking.room_type,
     checkIn: booking.check_in,

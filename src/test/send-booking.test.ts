@@ -46,7 +46,7 @@ describe("sending a request", () => {
     const result = await sendBooking(args);
     expect(result.kind).toBe("sent");
     expect(Object.keys(JSON.parse(saved()!)[0]).sort()).toEqual(
-      ["checkIn", "checkOut", "nights", "number", "pricingMethod", "roomNumber", "roomType", "sentOn", "total"].sort()
+      ["checkIn", "checkOut", "id", "nights", "number", "pricingMethod", "roomNumber", "roomType", "sentOn", "total"].sort()
     );
     expect(saved()).not.toMatch(/Test Person|977|example\.com|TEST-ID/);
     expect(hasUnconfirmedRequest()).toBe(false);
