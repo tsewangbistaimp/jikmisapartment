@@ -38,30 +38,30 @@ export default function Contact() {
 
   return (
     <div>
-      <div className="page-hero pb-16 pt-32 text-center sm:pt-40">
+      <div className="page-hero">
         <Container>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold-400">Get In Touch</p>
-          <h1 className="mt-3 font-display text-4xl font-semibold sm:text-5xl">Contact Us</h1>
+          <p className="type-label">Get In Touch</p>
+          <h1 className="mt-2 type-h1 text-ink-900">Contact Us</h1>
         </Container>
       </div>
 
       <Section>
-        <Container className="grid grid-cols-1 gap-12 lg:grid-cols-2">
+        <Container className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-12">
           <motion.div variants={fadeUp} initial="initial" whileInView="animate" viewport={{ once: true }}>
             <SectionHeading eyebrow="Reach Out" title="We'd Love to Hear From You" description="Questions about a stay, group bookings, or anything else — send us a message or call directly." />
 
-            <ul className="mt-8 space-y-4 text-sm text-slate-600">
-              <li className="flex items-start gap-3">
-                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-gold-500" /> {SITE.address}
+            <ul className="soft-card type-body mt-6 space-y-4 rounded-3xl p-5 text-ink-900 lg:p-6">
+              <li className="flex items-center gap-3.5">
+                <span className="icon-circle"><MapPin /></span> {SITE.address}
               </li>
-              <li className="flex items-center gap-3">
-                <Phone className="h-5 w-5 shrink-0 text-gold-500" /> {SITE.phone}
+              <li className="flex items-center gap-3.5">
+                <span className="icon-circle"><Phone /></span> {SITE.phone}
               </li>
-              <li className="flex items-center gap-3">
-                <Mail className="h-5 w-5 shrink-0 text-gold-500" /> {SITE.email}
+              <li className="flex items-center gap-3.5">
+                <span className="icon-circle"><Mail /></span> {SITE.email}
               </li>
-              <li className="flex items-center gap-3">
-                <Clock className="h-5 w-5 shrink-0 text-gold-500" /> {SITE.openingHours}
+              <li className="flex items-center gap-3.5">
+                <span className="icon-circle"><Clock /></span> {SITE.openingHours}
               </li>
             </ul>
 
@@ -78,7 +78,7 @@ export default function Contact() {
             viewport={{ once: true }}
             onSubmit={openWith("whatsapp")}
             noValidate
-            className="space-y-4 rounded-3xl border border-slate-100 p-6 shadow-lg sm:p-8"
+            className="soft-card space-y-4 rounded-3xl p-5 lg:p-6"
           >
             <div>
               <Label htmlFor="name">Your name</Label>
@@ -96,13 +96,13 @@ export default function Contact() {
             <Button type="button" variant="outline" className="w-full" onClick={openWith("email")}>
               <Mail className="h-4 w-4" /> Send by email
             </Button>
-            <p role="status" className="text-sm leading-relaxed text-slate-600">
+            <p role="status" className="type-small text-slate-600">
               {!opened ? (
                 "WhatsApp or your email app opens with your message. You press send there."
               ) : (
                 <>
                   Your message is not sent yet. Press send in {opened.how === "whatsapp" ? "WhatsApp" : "your email app"}. If it did not open,{" "}
-                  <a href={opened.href} target="_blank" rel="noreferrer" className="font-medium text-accent-700 underline underline-offset-2">
+                  <a href={opened.href} target="_blank" rel="noreferrer" className="font-semibold text-accent-600 underline underline-offset-2">
                     open it here
                   </a>
                   .

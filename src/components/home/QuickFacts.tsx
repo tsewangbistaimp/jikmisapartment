@@ -19,12 +19,12 @@ export function QuickFacts() {
   ];
 
   return (
-    <Container className="pt-10">
-      <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+    <Container className="pb-5 lg:pb-9 lg:pt-5">
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
         {facts.map((fact) => (
-          <div key={fact.label} className="soft-card flex flex-col-reverse justify-end rounded-2xl p-4 text-center sm:p-5">
-            <dt className="mt-1 text-xs text-slate-500 sm:text-sm">{fact.label}</dt>
-            <dd className="font-display text-xl font-semibold text-ink-900 sm:text-2xl">{fact.value}</dd>
+          <div key={fact.label} className="soft-card @container flex flex-col-reverse justify-end rounded-3xl p-4 sm:p-5 lg:p-6">
+            <dt className="type-small mt-1 text-slate-500">{fact.label}</dt>
+            <dd className="type-number whitespace-nowrap text-[length:min(34px,17.5cqw)] text-ink-900">{fact.value}</dd>
           </div>
         ))}
       </dl>

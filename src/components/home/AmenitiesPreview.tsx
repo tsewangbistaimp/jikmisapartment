@@ -8,32 +8,30 @@ import { ButtonLink } from "@/components/ui/button";
 export function AmenitiesPreview() {
   return (
     <Section>
-      <Container>
-        <SectionHeading eyebrow="Amenities" title="Everything You Need, Included" align="center" />
+      <Container className="grid grid-cols-[minmax(0,1fr)] gap-y-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-x-6 lg:gap-y-8">
+        <SectionHeading eyebrow="Amenities" title="Everything You Need, Included" />
 
         <motion.div
-          variants={staggerContainer(60)}
+          variants={staggerContainer(50)}
           initial="initial"
           whileInView="animate"
           viewport={{ once: true, margin: "-80px" }}
-          className="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+          className="soft-card grid grid-cols-2 gap-x-4 gap-y-5 rounded-3xl p-5 sm:col-span-2 sm:grid-cols-3 lg:grid-cols-4 lg:gap-y-7 lg:p-6"
         >
           {AMENITIES.map((a) => (
             <motion.div
               key={a.label}
               variants={staggerItem}
-              className="flex flex-col items-center gap-3 rounded-2xl border border-slate-100 p-6 text-center transition-colors hover:border-gold-200 hover:bg-gold-50/40"
+              className="flex items-center gap-3"
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-50 text-ink-700">
-                <a.icon className="h-5 w-5" />
-              </div>
-              <p className="text-sm font-medium text-ink-800">{a.label}</p>
+              <a.icon className="h-5.5 w-5.5 shrink-0 text-accent-600" strokeWidth={1.75} />
+              <p className="min-w-0 text-[15px] font-medium leading-snug text-ink-900">{a.label}</p>
             </motion.div>
           ))}
         </motion.div>
 
-        <div className="mt-10 text-center">
-          <ButtonLink to="/amenities" variant="outline">
+        <div className="sm:col-start-2 sm:row-start-1">
+          <ButtonLink to="/amenities" variant="outline" className="w-full sm:w-auto">
               View All Amenities <ArrowRight className="h-4 w-4" />
             </ButtonLink>
         </div>

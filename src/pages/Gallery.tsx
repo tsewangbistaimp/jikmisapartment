@@ -56,7 +56,7 @@ export default function Gallery() {
   }, [active]);
 
   const photoGrid = (photos: { url: string; caption: string }[]) => (
-    <motion.div variants={staggerContainer(50)} initial="initial" animate="animate" className="columns-1 gap-4 sm:columns-2 lg:columns-3">
+    <motion.div variants={staggerContainer(50)} initial="initial" animate="animate" className="columns-1 gap-3 sm:columns-2 lg:columns-3">
       {photos.map((img, i) => (
         <motion.button
           key={`${i}-${img.url}`}
@@ -67,9 +67,9 @@ export default function Gallery() {
             setActive(img);
           }}
           aria-label={`Open photo: ${img.caption}`}
-          className="mb-4 block w-full overflow-hidden rounded-2xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold-400"
+          className="mb-3 block w-full overflow-hidden rounded-2xl active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold-400"
         >
-          <img src={img.url} alt="" loading="lazy" className="w-full transition-transform duration-500 hover:scale-105" />
+          <img src={img.url} alt="" loading="lazy" className="w-full transition-transform duration-[260ms] hover:scale-105" />
         </motion.button>
       ))}
     </motion.div>
@@ -77,17 +77,17 @@ export default function Gallery() {
 
   return (
     <div>
-      <div className="page-hero pb-16 pt-32 text-center sm:pt-40">
+      <div className="page-hero">
         <Container>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold-400">Gallery</p>
-          <h1 className="mt-3 font-display text-4xl font-semibold sm:text-5xl">A Closer Look</h1>
-          <p className="mx-auto mt-4 max-w-xl text-navy-200">Real photos of our apartments, straight from our room listings.</p>
+          <p className="type-label">Gallery</p>
+          <h1 className="mt-2 type-h1 text-ink-900">A Closer Look</h1>
+          <p className="type-body mt-3 max-w-[700px] text-slate-500">Real photos of our apartments, straight from our room listings.</p>
         </Container>
       </div>
 
-      <Section className="py-12 sm:py-16">
+      <Section>
         <Container>
-          <div role="group" aria-label="Show photos of" className="flex flex-wrap justify-center gap-2">
+          <div role="group" aria-label="Show photos of" className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
             {FILTERS.map((f) => (
               <FilterButton key={f.key} active={filter === f.key} onClick={() => setFilter(f.key)}>
                 {f.label}
@@ -96,8 +96,8 @@ export default function Gallery() {
           </div>
 
           {filter !== "places" && (
-            <div className="mt-12">
-              <SectionHeading eyebrow="Rooms" title="Our Rooms" className="mb-8" />
+            <div className="mt-8 lg:mt-12">
+              <SectionHeading eyebrow="Rooms" title="Our Rooms" className="mb-6 lg:mb-8" />
               {loading ? (
                 <PageSpinner />
               ) : roomPhotos.length === 0 ? (
@@ -109,12 +109,12 @@ export default function Gallery() {
           )}
 
           {filter !== "rooms" && (
-            <div className="mt-12">
+            <div className="mt-8 lg:mt-12">
               <SectionHeading
                 eyebrow="Around The Property"
                 title="Cafe, Rooftop & Common Areas"
                 description="A closer look at the shared spaces at Jikmis Apartment."
-                className="mb-8"
+                className="mb-6 lg:mb-8"
               />
               {photoGrid(placePhotos)}
             </div>
@@ -132,20 +132,20 @@ export default function Gallery() {
             role="dialog"
             aria-modal="true"
             aria-label={active.caption}
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black p-4"
             onClick={() => setActive(null)}
           >
             <motion.div variants={scaleFade} initial="initial" animate="animate" exit="exit" className="relative max-h-[85vh] max-w-3xl">
               <img src={active.url} alt={active.caption} className="max-h-[85vh] rounded-2xl object-contain" />
-              <p className="mt-3 text-center text-sm text-white/80">{active.caption}</p>
+              <p className="mt-3 text-center text-[15px] text-white">{active.caption}</p>
               <button
                 ref={closeRef}
                 type="button"
                 onClick={() => setActive(null)}
                 aria-label="Close"
-                className="absolute -top-4 right-0 flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink-900"
+                className="absolute -top-4 right-0 flex h-11 w-11 items-center justify-center rounded-full bg-white text-navy-900"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </motion.div>
           </motion.div>

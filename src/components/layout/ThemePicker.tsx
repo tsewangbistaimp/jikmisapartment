@@ -12,7 +12,7 @@ const OPTIONS: { value: Theme; label: string; icon: typeof Sun }[] = [
 export function ThemePicker() {
   const theme = useTheme();
   return (
-    <div role="group" aria-label="Appearance" className="flex gap-1 rounded-full border border-ink-400/40 p-1">
+    <div role="group" aria-label="Appearance" className="flex gap-1 rounded-full bg-soft p-1 in-[footer]:bg-white/10">
       {OPTIONS.map(({ value, label, icon: Icon }) => (
         <button
           key={value}
@@ -23,7 +23,7 @@ export function ThemePicker() {
           onClick={() => setTheme(value)}
           className={cn(
             "flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400",
-            theme === value ? "bg-gold-500 text-white" : "hover:text-gold-500"
+            theme === value ? "bg-gold-500 text-white" : "hover:text-accent-600 in-[footer]:hover:text-white"
           )}
         >
           <Icon className="h-4 w-4" />
@@ -45,7 +45,7 @@ export function ThemeButton() {
       onClick={() => setTheme(next.value)}
       aria-label={`Appearance: ${label}. Change to ${next.label}`}
       title={`Appearance: ${label}`}
-      className="flex h-10 w-10 items-center justify-center rounded-full text-ink-700 transition-colors hover:text-accent-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+      className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
     >
       <Icon className="h-5 w-5" />
     </button>

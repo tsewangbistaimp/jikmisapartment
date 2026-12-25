@@ -14,45 +14,45 @@ export default function Amenities() {
 
   return (
     <div>
-      <div className="page-hero pb-16 pt-32 text-center sm:pt-40">
+      <div className="page-hero">
         <Container>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold-400">Amenities</p>
-          <h1 className="mt-3 font-display text-4xl font-semibold sm:text-5xl">Everything You Need</h1>
+          <p className="type-label">Amenities</p>
+          <h1 className="mt-2 type-h1 text-ink-900">Everything You Need</h1>
         </Container>
       </div>
 
       <Section>
         <Container>
-          <SectionHeading eyebrow="Included in Every Stay" title="Apartment Amenities" align="center" />
+          <SectionHeading eyebrow="Included in Every Stay" title="Apartment Amenities" />
           <motion.div
             variants={staggerContainer(50)}
             initial="initial"
             whileInView="animate"
             viewport={{ once: true }}
-            className="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+            className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:mt-8 lg:grid-cols-4 lg:gap-5"
           >
             {AMENITIES.map((a) => (
-              <motion.div key={a.label} variants={staggerItem} className="flex flex-col items-center gap-3 rounded-2xl border border-slate-100 p-6 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-50 text-ink-700">
-                  <a.icon className="h-5 w-5" />
+              <motion.div key={a.label} variants={staggerItem} className="soft-card flex flex-col items-start gap-3.5 rounded-3xl p-4 sm:p-5 lg:p-6">
+                <div className="icon-circle">
+                  <a.icon />
                 </div>
-                <p className="text-sm font-medium text-ink-800">{a.label}</p>
+                <p className="type-item text-ink-900">{a.label}</p>
               </motion.div>
             ))}
           </motion.div>
         </Container>
       </Section>
 
-      <Section className="bg-slate-50">
+      <Section>
         <Container>
-          <SectionHeading eyebrow="Available on Request" title="Optional Add-on Services" align="center" description="Arrange these directly with our front desk during your stay." />
-          <div className={cn("mx-auto mt-12 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2", loading && "opacity-60")}>
+          <SectionHeading eyebrow="Available on Request" title="Optional Add-on Services" description="Arrange these directly with our front desk during your stay." />
+          <div className={cn("mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:mt-8 lg:gap-5", loading && "opacity-60")}>
             {loading
-              ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-full" />)
+              ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-18 w-full rounded-3xl bg-surface" />)
               : services.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between rounded-2xl bg-surface p-5 shadow-sm">
-                    <span className="font-medium text-ink-800">{s.name}</span>
-                    <span className="font-display font-semibold text-accent-600">{formatCurrency(s.price)}</span>
+                  <div key={s.id} className="soft-card flex items-center justify-between gap-4 rounded-3xl p-5 lg:p-6">
+                    <span className="type-item text-ink-900">{s.name}</span>
+                    <span className="type-card shrink-0 text-ink-900">{formatCurrency(s.price)}</span>
                   </div>
                 ))}
           </div>

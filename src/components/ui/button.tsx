@@ -6,20 +6,20 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-base font-semibold tracking-[-0.01em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        primary: "bg-gold-500 text-white shadow-[0_8px_20px_-8px_rgba(217,132,60,0.8)] hover:bg-gold-600",
-        navy: "bg-navy-800 text-white shadow-sm hover:bg-navy-700",
-        outline: "border border-ink-200 bg-surface/70 text-ink-800 hover:bg-surface",
-        outlineLight: "border border-white/70 text-white hover:bg-white/10",
-        ghost: "text-ink-700 hover:bg-ink-50",
+        primary: "bg-gold-500 text-white hover:bg-gold-600",
+        navy: "bg-ink-900 text-surface hover:bg-ink-900/88",
+        outline: "border border-control bg-surface text-ink-900 hover:bg-soft",
+        outlineLight: "border border-white/50 bg-white/13 text-white hover:bg-white/20",
+        ghost: "text-ink-900 hover:bg-soft",
       },
       size: {
-        default: "h-12 px-6",
-        sm: "h-10 px-4 text-xs",
-        lg: "h-14 px-8 text-base",
+        default: "h-13 px-6",
+        sm: "h-11 px-5",
+        lg: "h-14 px-8",
       },
     },
     defaultVariants: { variant: "primary", size: "default" },
@@ -39,7 +39,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ref={ref}
       whileHover={{ y: -1 }}
       whileTap={{ scale: 0.97 }}
-      transition={{ duration: 0.15 }}
+      transition={{ duration: 0.16 }}
       className={cn(buttonVariants({ variant, size }), className)}
       disabled={disabled || loading}
       {...props}

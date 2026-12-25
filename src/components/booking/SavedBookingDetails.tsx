@@ -7,9 +7,9 @@ import { ButtonLink } from "@/components/ui/button";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-2">
-      <dt className="text-sm text-slate-500">{label}</dt>
-      <dd className="text-right text-sm font-medium text-ink-800">{children}</dd>
+    <div className="flex items-start justify-between gap-4 py-2.5">
+      <dt className="text-[15px] text-slate-500">{label}</dt>
+      <dd className="text-right text-[15px] font-medium text-ink-900">{children}</dd>
     </div>
   );
 }
@@ -19,12 +19,14 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 export function SavedBookingDetails({ booking }: { booking: SavedBooking }) {
   return (
     <div>
-      <dl className="divide-y divide-slate-100">
+      <dl className="divide-y divide-line">
         <Row label="Booking number">
-          <span className="font-mono text-base font-semibold text-ink-900">{booking.number}</span>
+          <span className="type-card text-ink-900">{booking.number}</span>
         </Row>
         <Row label="Status">
-          <span className="inline-block rounded-2xl bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">Pending confirmation, when you booked</span>
+          <span className="pill bg-amber-50 text-left text-amber-700">
+            <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-amber-500" /> Pending confirmation, when you booked
+          </span>
         </Row>
         <Row label="Room">
           Room {booking.roomNumber} · {booking.roomType}
@@ -35,8 +37,8 @@ export function SavedBookingDetails({ booking }: { booking: SavedBooking }) {
         <Row label="Price type">{booking.pricingMethod === "monthly" ? "Long-stay price" : "Daily price"}</Row>
         <Row label="Sent on">{formatDate(booking.sentOn)}</Row>
         <div className="flex items-center justify-between gap-4 pt-3">
-          <dt className="font-semibold text-ink-900">Total</dt>
-          <dd className="font-display text-xl font-semibold text-ink-900">{formatExact(booking.total)}</dd>
+          <dt className="text-[17px] font-bold text-ink-900">Total</dt>
+          <dd className="type-card text-ink-900">{formatExact(booking.total)}</dd>
         </div>
       </dl>
       <ButtonLink href={whatsappLink(askStatusMessage(booking.number))} target="_blank" rel="noreferrer" size="sm" variant="outline" className="mt-4 w-full">

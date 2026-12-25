@@ -21,36 +21,36 @@ export default function BookingSuccess() {
   if (!booking) return <Navigate to="/my-bookings" replace />;
 
   return (
-    <Section className="pt-28 sm:pt-32">
+    <Section className="pt-[104px] lg:pt-[132px]">
       <Container className="max-w-xl">
-        <motion.div variants={fadeUp} initial="initial" animate="animate" className="space-y-6">
-          <div className="text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-50 text-amber-600">
-              <Clock3 className="h-9 w-9" />
+        <motion.div variants={fadeUp} initial="initial" animate="animate" className="space-y-3 lg:space-y-5">
+          <div className="pb-3 text-center">
+            <div className="icon-circle mx-auto size-18 [&>svg]:size-9">
+              <Clock3 />
             </div>
-            <h1 className="mt-6 font-display text-3xl font-semibold text-ink-900">Your request is sent</h1>
-            <p className="mt-2 text-slate-600">
+            <h1 className="mt-5 font-display text-[25px] font-bold leading-tight tracking-[-0.02em] text-ink-900">Your request is sent</h1>
+            <p className="type-body mt-2 text-slate-500">
               This is a request, not a confirmed booking yet. We confirm it after your advance payment. We also email you the details, so please check your
               inbox and spam folder.
             </p>
           </div>
 
-          <div className="rounded-3xl border border-slate-100 bg-surface p-6 shadow-lg">
+          <div className="soft-card rounded-3xl p-5 lg:p-6">
             <SavedBookingDetails booking={booking} />
           </div>
 
           <AdvanceCard booking={booking} />
           <ArrivalCard />
 
-          <section className="rounded-3xl border border-slate-100 bg-surface p-5 sm:p-6">
-            <h2 className="font-display text-xl font-semibold text-ink-900">Change or cancel</h2>
+          <section className="soft-card rounded-3xl p-5 lg:p-6">
+            <h2 className="type-card text-ink-900">Change or cancel</h2>
             <div className="mt-3">
               <ChangeCancelRules />
             </div>
             <ChangeCancelButton bookingNumber={booking.number} className="mt-4" />
           </section>
 
-          <div className="flex flex-col justify-center gap-3 sm:flex-row">
+          <div className="flex flex-col justify-center gap-3 pt-3 sm:flex-row">
             <ButtonLink to="/my-bookings">My bookings</ButtonLink>
             <ButtonLink to="/" variant="outline">
               Back to Home

@@ -2,7 +2,7 @@ import * as React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, MessageCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, MessageCircle, Send, Tag, User } from "lucide-react";
 import { publicBookingFormSchema, type PublicBookingFormValues } from "@/lib/schemas";
 import { normalizePhoneE164, cn } from "@/lib/utils";
 import { formatDate, todayInNepal } from "@/lib/dates";
@@ -23,6 +23,7 @@ import { GuestStepper } from "@/components/booking/GuestStepper";
 import { PriceSummary } from "@/components/booking/PriceSummary";
 
 const STEPS = ["Dates", "Price", "Details", "Send"] as const;
+const STEP_ICONS = [CalendarDays, Tag, User, Send];
 const DETAILS = 3;
 const SEND = 4;
 
@@ -315,14 +316,25 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="scroll-mt-28 space-y-6">
-      <ol aria-label="Booking steps" className="flex items-center gap-2">
+      <ol aria-label="Booking steps" className="grid grid-cols-4 gap-2 sm:gap-2.5">
         {STEPS.map((name, i) => {
           const n = i + 1;
+          const Icon = STEP_ICONS[i];
           return (
-            <li key={name} aria-current={n === step ? "step" : undefined} className="flex-1">
-              <span className={cn("block h-1.5 rounded-full", n <= step ? "bg-gold-500" : "bg-slate-200")} />
-              <span className={cn("mt-1.5 flex items-center gap-1 text-xs", n === step ? "font-semibold text-ink-900" : "text-slate-500")}>
-                {n < step && <CheckCircle2 className="h-3 w-3 text-accent-600" aria-hidden />}
+            <li
+              key={name}
+              aria-current={n === step ? "step" : undefined}
+              className={cn(
+                "flex h-21 flex-col items-center justify-center gap-1.5 rounded-2xl transition-colors duration-[260ms]",
+                n === step ? "bg-ink-900 text-surface" : "bg-surface text-ink-900"
+              )}
+            >
+              {n < step ? (
+                <CheckCircle2 className="h-6 w-6 text-green-500" strokeWidth={1.75} aria-hidden />
+              ) : (
+                <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden />
+              )}
+              <span className="text-[13px] font-semibold">
                 {name}
                 {n < step && <span className="sr-only">(done)</span>}
               </span>
@@ -331,7 +343,7 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
         })}
       </ol>
 
-      <h2 ref={headingRef} tabIndex={-1} className="font-display text-2xl font-semibold text-ink-900 outline-none">
+      <h2 ref={headingRef} tabIndex={-1} className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink-900 outline-none">
         <span className="sr-only">
           Step {step} of {STEPS.length}:{" "}
         </span>
@@ -339,7 +351,7 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
       </h2>
 
       {sendError && (
-        <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+        <p role="alert" className="flex items-start gap-2 rounded-2xl bg-red-50 px-4 py-3.5 text-[15px] font-medium text-red-700">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {sendError}
         </p>
       )}
@@ -373,7 +385,7 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
               )}
             />
             {roomsError && (
-              <p role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-red-600">
+              <p role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-[13px] font-medium text-red-600">
                 {roomsError}
                 <button type="button" onClick={reloadRooms} className="underline underline-offset-2">
                   Try again
@@ -382,9 +394,9 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
             )}
           </div>
 
-          <div className="rounded-2xl border border-slate-100 bg-surface p-3 sm:p-5">
+          <div className="soft-card rounded-3xl p-3 sm:p-5">
             {!roomId ? (
-              <p className="py-6 text-center text-sm text-slate-500">Choose a room to see its free days.</p>
+              <p className="type-body py-6 text-center text-slate-500">Choose a room to see its free days.</p>
             ) : (
               <AvailabilityCalendar
                 key={roomId}
@@ -406,12 +418,12 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
             <p
               role="status"
               className={cn(
-                "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm",
+                "flex items-center gap-2 rounded-2xl px-4 py-3.5 text-[15px] font-medium",
                 datesTaken || availability.status === "error"
                   ? "bg-red-50 text-red-700"
                   : availability.status === "free"
                     ? "bg-emerald-50 text-emerald-700"
-                    : "bg-slate-50 text-slate-600"
+                    : "bg-surface text-slate-600"
               )}
             >
               {datesTaken ? (
@@ -436,7 +448,7 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
           )}
 
           <div>
-            <p className="mb-1.5 text-sm font-medium text-ink-800">Guests{maxGuests ? ` (up to ${maxGuests})` : ""}</p>
+            <p className="type-small mb-1.5 font-semibold text-ink-900">Guests{maxGuests ? ` (up to ${maxGuests})` : ""}</p>
             <GuestStepper value={guestCount} max={maxGuests} onChange={(n) => setValue("guest_count", n)} />
           </div>
         </div>
@@ -444,7 +456,7 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
 
       {step === 2 && (
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="type-body text-slate-600">
             Room {selectedRoom?.room_number} · {selectedRoom?.room_type}
             <br />
             {formatDate(checkIn)} → {formatDate(checkOut)}
@@ -456,13 +468,13 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
       {step === DETAILS && (
         <div>
           {googleGuest ? (
-            <div className="mb-4 flex items-center gap-3 rounded-2xl border border-slate-100 bg-surface px-4 py-3">
+            <div className="mb-4 flex items-center gap-3 soft-card rounded-2xl px-4 py-3">
               {googleGuest.avatarUrl ? (
                 <img src={googleGuest.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded-full" />
               ) : (
                 <GoogleIcon />
               )}
-              <p className="min-w-0 flex-1 text-sm text-slate-500">
+              <p className="min-w-0 flex-1 text-[15px] text-slate-500">
                 Signed in with Google as <span className="break-all font-medium text-ink-800">{googleGuest.email}</span>
               </p>
               <Button type="button" variant="ghost" size="sm" onClick={handleGoogleSignOut}>
@@ -481,11 +493,11 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
                 <GoogleIcon /> Continue with Google
               </Button>
               {google.error ? (
-                <p className="flex items-center gap-1.5 text-xs text-red-500">
+                <p className="flex items-center gap-1.5 text-[13px] text-red-500">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {google.error}
                 </p>
               ) : (
-                <p className="text-center text-xs text-slate-500">Fills in your name and verified email. Or enter your details below.</p>
+                <p className="text-center text-[13px] text-slate-500">Fills in your name and verified email. Or enter your details below.</p>
               )}
             </div>
           )}
@@ -516,7 +528,7 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
               />
               <FieldError id="email-error" message={errors.email?.message} />
               {googleGuest ? (
-                <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+                <p className="mt-2 flex items-center gap-1.5 text-[13px] font-medium text-emerald-600">
                   <CheckCircle2 className="h-3.5 w-3.5" /> Email verified by Google
                 </p>
               ) : (
@@ -541,7 +553,7 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
 
       {step === SEND && (
         <div className="space-y-4">
-          <dl className="space-y-2.5 rounded-2xl border border-slate-100 bg-surface p-4 text-sm sm:p-5">
+          <dl className="soft-card space-y-3 rounded-3xl p-5 text-[15px]">
             <SummaryRow label="Room">
               Room {selectedRoom?.room_number} · {selectedRoom?.room_type}
             </SummaryRow>
@@ -555,43 +567,43 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
           </dl>
           <PriceSummary price={price} />
           {availability.status === "error" && (
-            <p role="alert" className="flex flex-wrap items-center gap-2 text-sm font-medium text-red-600">
+            <p role="alert" className="flex flex-wrap items-center gap-2 text-[15px] font-medium text-red-600">
               We could not check that the dates are still free.
               <button type="button" onClick={availability.reload} className="underline underline-offset-2">
                 Try again
               </button>
             </p>
           )}
-          <p className="text-sm leading-relaxed text-slate-600">
+          <p className="type-body text-slate-600">
             This is a request. We confirm it after your {price.quote ? `advance payment of ${formatExact(advanceFor(price.quote.total_amount))}` : "advance payment"}.
             To change or cancel later, write to us on WhatsApp.
           </p>
-          <p className="text-sm leading-relaxed text-slate-600">
+          <p className="type-body text-slate-600">
             {REFUND_RULE.early} {REFUND_RULE.late}
           </p>
 
           {(locked || unsureBefore) && (
-            <div role="alert" className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">
+            <div role="alert" className="space-y-3 rounded-2xl bg-amber-50 p-4 text-[15px] text-amber-700">
               <p className="font-medium">{UNCONFIRMED_TEXT}</p>
               <ButtonLink href={SITE.social.whatsapp} target="_blank" rel="noreferrer" variant="outline" size="sm">
                 <MessageCircle className="h-4 w-4" /> Ask us on WhatsApp
               </ButtonLink>
               {!locked && (
                 <label className="flex items-start gap-2">
-                  <input type="checkbox" checked={checkedEmail} onChange={(e) => setCheckedEmail(e.target.checked)} className="mt-0.5 h-4 w-4 accent-gold-500" />
+                  <input type="checkbox" checked={checkedEmail} onChange={(e) => setCheckedEmail(e.target.checked)} className="mt-0.5 h-4 w-4 accent-accent-600" />
                   I checked my email and no request arrived.
                 </label>
               )}
             </div>
           )}
 
-          <p className="text-xs leading-relaxed text-slate-600">
+          <p className="type-small text-slate-600">
             By sending this request you agree to our{" "}
-            <Link to="/terms" target="_blank" className="font-medium text-accent-700 underline underline-offset-2">
+            <Link to="/terms" target="_blank" className="font-semibold text-accent-600 underline underline-offset-2">
               Terms
             </Link>{" "}
             and{" "}
-            <Link to="/privacy" target="_blank" className="font-medium text-accent-700 underline underline-offset-2">
+            <Link to="/privacy" target="_blank" className="font-semibold text-accent-600 underline underline-offset-2">
               Privacy Policy
             </Link>
             .
@@ -603,16 +615,16 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
 
       <div className="flex gap-3">
         {step > 1 && (
-          <Button type="button" variant="outline" size="lg" className="px-5" onClick={goBack} disabled={sending || locked}>
+          <Button type="button" variant="outline" size="lg" className="h-15 px-5 text-lg" onClick={goBack} disabled={sending || locked}>
             <ArrowLeft className="h-4 w-4" /> Back
           </Button>
         )}
         {step < SEND ? (
-          <Button type="submit" size="lg" className="flex-1" disabled={step === 2 && price.status !== "ready"}>
+          <Button type="submit" variant="navy" size="lg" className="h-15 flex-1 px-5 text-lg" disabled={step === 2 && price.status !== "ready"}>
             Continue <ArrowRight className="h-4 w-4" />
           </Button>
         ) : (
-          <Button type="submit" size="lg" className="flex-1" loading={sending} disabled={locked || !canSend}>
+          <Button type="submit" variant="navy" size="lg" className="h-15 flex-1 px-5 text-lg" loading={sending} disabled={locked || !canSend}>
             {sending ? "Sending…" : locked ? "Not confirmed" : "Send request"}
           </Button>
         )}

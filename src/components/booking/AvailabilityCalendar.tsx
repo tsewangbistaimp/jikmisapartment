@@ -34,19 +34,19 @@ export function AvailabilityCalendar({ calendar, roomStatus, checkIn, checkOut, 
 
   if (roomStatus === "maintenance") {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-xl bg-slate-50 py-10 text-center">
+      <div className="flex flex-col items-center gap-2 rounded-2xl bg-soft px-4 py-10 text-center">
         <Ban className="h-5 w-5 text-slate-500" />
-        <p className="text-sm font-medium text-slate-600">This room is temporarily unavailable (under maintenance).</p>
-        <p className="text-xs text-slate-500">Please choose another room.</p>
+        <p className="text-[15px] font-medium text-slate-600">This room is temporarily unavailable (under maintenance).</p>
+        <p className="text-[13px] text-slate-500">Please choose another room.</p>
       </div>
     );
   }
 
   if (status === "error") {
     return (
-      <div role="alert" className="flex flex-col items-center gap-3 rounded-xl bg-red-50 px-4 py-10 text-center">
+      <div role="alert" className="flex flex-col items-center gap-3 rounded-2xl bg-red-50 px-4 py-10 text-center">
         <AlertTriangle className="h-5 w-5 text-red-600" />
-        <p className="text-sm font-medium text-red-700">We could not load the booked days, so we cannot show which days are free.</p>
+        <p className="text-[15px] font-medium text-red-700">We could not load the booked days, so we cannot show which days are free.</p>
         <Button type="button" size="sm" variant="outline" onClick={calendar.reload}>
           <RefreshCw className="h-3.5 w-3.5" /> Try again
         </Button>
@@ -117,31 +117,31 @@ export function AvailabilityCalendar({ calendar, roomStatus, checkIn, checkOut, 
   }
 
   const navButton =
-    "flex h-11 w-11 items-center justify-center rounded-full text-ink-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 disabled:opacity-30 disabled:hover:bg-transparent";
+    "flex h-11 w-11 items-center justify-center rounded-full bg-ink-900 text-surface transition hover:opacity-88 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:opacity-30";
 
   return (
     <div>
       <div className="flex items-center justify-between">
         <button type="button" onClick={() => showMonth(addMonths(month, -1))} disabled={month <= monthOf(today)} aria-label="Previous month" className={navButton}>
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-5 w-5" />
         </button>
-        <p className="text-sm font-semibold text-ink-900" aria-live="polite">
+        <p className="text-lg font-bold tracking-[-0.01em] text-ink-900" aria-live="polite">
           {formatMonth(month)}
         </p>
         <button type="button" onClick={() => showMonth(addMonths(month, 1))} disabled={!lastDay || month >= monthOf(lastDay)} aria-label="Next month" className={navButton}>
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-5 w-5" />
         </button>
       </div>
 
-      <div className="relative mt-3">
+      <div className="relative mt-4">
         {status === "loading" && (
-          <div role="status" className="absolute inset-0 z-10 flex items-center justify-center gap-2 rounded-xl bg-surface/80 text-xs font-medium text-slate-600">
+          <div role="status" className="absolute inset-0 z-10 flex items-center justify-center gap-2 rounded-2xl bg-surface/80 text-[13px] font-medium text-slate-600">
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading booked days…
           </div>
         )}
 
         <div ref={gridRef} role="grid" aria-label={`Choose your dates, ${formatMonth(month)}`} onKeyDown={onKeyDown}>
-          <div role="row" className="grid grid-cols-7 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <div role="row" className="grid grid-cols-7 text-center text-xs font-bold text-slate-500">
             {WEEKDAYS.map((name) => (
               <div key={name} role="columnheader" aria-label={name}>
                 {name.slice(0, 2)}
@@ -157,7 +157,18 @@ export function AvailabilityCalendar({ calendar, roomStatus, checkIn, checkOut, 
                 const chosen = day === checkIn || day === checkOut;
                 const inStay = !!checkIn && !!checkOut && day > checkIn && day < checkOut;
                 return (
-                  <div key={day} role="gridcell" aria-selected={chosen || inStay} className="flex justify-center py-0.5">
+                  <div
+                    key={day}
+                    role="gridcell"
+                    aria-selected={chosen || inStay}
+                    className={cn(
+                      "flex justify-center",
+                      // One band joins the two chosen circles.
+                      inStay && "bg-gold-50 first:rounded-l-full last:rounded-r-full",
+                      checkOut && day === checkIn && "bg-linear-to-r from-transparent from-50% to-gold-50 to-50%",
+                      checkOut && day === checkOut && "bg-linear-to-l from-transparent from-50% to-gold-50 to-50%"
+                    )}
+                  >
                     <button
                       type="button"
                       data-day={day}
@@ -167,13 +178,13 @@ export function AvailabilityCalendar({ calendar, roomStatus, checkIn, checkOut, 
                       aria-current={day === today ? "date" : undefined}
                       onClick={() => choose(day)}
                       className={cn(
-                        "flex h-10 w-10 items-center justify-center rounded-full text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500",
-                        state.outside && "cursor-not-allowed text-slate-300",
-                        !state.outside && state.booked && !state.canLeave && "cursor-not-allowed bg-red-50 text-red-600 line-through",
-                        !state.outside && state.booked && state.canLeave && "border border-dashed border-red-400 text-ink-700 hover:bg-gold-50",
-                        !state.outside && !state.booked && "text-ink-700 hover:bg-gold-50",
-                        inStay && "rounded-none bg-gold-100 text-ink-800",
-                        chosen && "border-0 bg-gold-500 font-semibold text-white no-underline hover:bg-gold-500"
+                        "flex aspect-square w-full max-w-[42px] items-center justify-center rounded-full text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500",
+                        state.outside && "cursor-not-allowed text-ink-500/45",
+                        !state.outside && state.booked && !state.canLeave && "cursor-not-allowed bg-red-600/10 text-red-600 line-through",
+                        !state.outside && state.booked && state.canLeave && "border border-dashed border-red-400 text-ink-900 hover:bg-gold-50",
+                        !state.outside && !state.booked && "text-ink-900 hover:bg-gold-50",
+                        inStay && "text-ink-900",
+                        chosen && "border-0 bg-rose font-bold text-navy-900 no-underline hover:bg-rose"
                       )}
                     >
                       {Number(day.slice(8))}
@@ -186,20 +197,20 @@ export function AvailabilityCalendar({ calendar, roomStatus, checkIn, checkOut, 
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
+      <div className="type-small mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-slate-500">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-red-400" /> Booked
+          <span className="h-[9px] w-[9px] rounded-full bg-red-600" /> Booked
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full border border-dashed border-red-400" /> Check-out only
+          <span className="h-[9px] w-[9px] rounded-full border border-dashed border-red-400" /> Check-out only
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-slate-300" /> Not open
+          <span className="h-[9px] w-[9px] rounded-full bg-ink-500/45" /> Not open
         </span>
       </div>
 
       {calendar.refreshFailed && (
-        <p role="status" className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-amber-700">
+        <p role="status" className="mt-2 flex flex-wrap items-center gap-2 text-[13px] font-medium text-amber-700">
           We could not check for new bookings just now.
           <button type="button" onClick={calendar.reload} className="underline underline-offset-2">
             Try again
@@ -208,8 +219,8 @@ export function AvailabilityCalendar({ calendar, roomStatus, checkIn, checkOut, 
       )}
 
       <div aria-live="polite">
-        {message && <p className="mt-2 text-xs font-medium text-red-600">{message}</p>}
-        <p className="mt-3 text-xs text-slate-500">
+        {message && <p className="type-small mt-2 font-medium text-red-600">{message}</p>}
+        <p className="type-small mt-3 text-slate-500">
           {!checkIn
             ? "Tap a day to choose your check-in."
             : !checkOut
@@ -222,7 +233,7 @@ export function AvailabilityCalendar({ calendar, roomStatus, checkIn, checkOut, 
                 setMessage(null);
                 onChange("", "");
               }}
-              className="ml-2 font-medium text-accent-700 underline underline-offset-2"
+              className="ml-2 font-semibold text-accent-600 underline underline-offset-2"
             >
               Clear dates
             </button>

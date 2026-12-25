@@ -44,56 +44,56 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-all duration-300",
-        solid ? "glass-surface shadow-sm" : "bg-transparent"
+        "fixed inset-x-0 top-0 z-50",
+        // The header looks the same at the top of Home and everywhere else.
+        solid ? "text-white" : "text-white"
       )}
     >
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex items-center gap-2.5">
-          <span
-            className={cn(
-              "flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-navy-600 to-navy-800 text-gold-300 shadow-sm"
-            )}
-          >
-            <Building2 className="h-5 w-5" />
-          </span>
-          <span className={cn("font-display text-lg font-semibold tracking-wide", solid ? "text-ink-900" : "text-white lg:text-ink-900")}>
-            Jikmis Apartment
-          </span>
-        </Link>
-
-        <nav className="hidden items-center gap-5 lg:flex xl:gap-8">
-          {NAV_LINKS.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.end}
-              className={({ isActive }) =>
-                cn(
-                  "whitespace-nowrap text-sm font-medium tracking-wide transition-colors",
-                  "text-ink-700 hover:text-accent-600",
-                  isActive && "text-accent-600"
-                )
-              }
+      <div className="rounded-b-4xl bg-gold-500">
+        <div className="mx-auto flex h-19 max-w-[1264px] items-center justify-between px-4 sm:px-6 lg:h-21 lg:px-8">
+          <Link to="/" className="flex items-center gap-2.5">
+            <span
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-[1.5px] border-white text-white"
             >
-              {link.label}
-            </NavLink>
-          ))}
-        </nav>
+              <Building2 className="h-5 w-5" />
+            </span>
+            <span className="whitespace-nowrap font-display text-lg font-extrabold tracking-[-0.01em] text-white">
+              Jikmis Apartment
+            </span>
+          </Link>
 
-        <div className="hidden items-center gap-2 lg:flex">
-          <ThemeButton />
-          <ButtonLink to="/rooms" size="sm">Book Now</ButtonLink>
+          <nav className="hidden items-center lg:flex">
+            {NAV_LINKS.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={link.end}
+                className={({ isActive }) =>
+                  cn(
+                    "flex h-10 items-center whitespace-nowrap rounded-full px-2 text-sm font-semibold text-white transition-colors xl:px-3.5",
+                    isActive ? "bg-black/18" : "hover:bg-black/10"
+                  )
+                }
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="hidden items-center gap-2 lg:flex">
+            <ThemeButton />
+            <ButtonLink to="/rooms" size="sm" className="bg-white px-4 text-sm text-[#ae3a33] hover:bg-white/90 focus-visible:ring-white focus-visible:ring-offset-gold-500 xl:px-5">Book Now</ButtonLink>
+          </div>
+
+          <button
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-label="Menu"
+            aria-expanded={mobileOpen}
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 lg:hidden"
+          >
+            {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
         </div>
-
-        <button
-          onClick={() => setMobileOpen((v) => !v)}
-          aria-label="Menu"
-          aria-expanded={mobileOpen}
-          className={cn("flex h-10 w-10 items-center justify-center rounded-full lg:hidden", solid ? "text-ink-800" : "text-white")}
-        >
-          {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
       </div>
 
       <AnimatePresence>
@@ -102,10 +102,10 @@ export function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.25 }}
-            className="overflow-hidden bg-surface shadow-lg lg:hidden"
+            transition={{ duration: 0.26, ease: [0.215, 0.61, 0.355, 1] }}
+            className="soft-card scrollbar-none mx-2 mt-2 max-h-[calc(100dvh-240px)] overflow-y-auto overflow-x-hidden rounded-3xl shadow-[0_8px_30px_rgba(0,0,0,0.14)] lg:hidden"
           >
-            <nav className="flex flex-col gap-1 px-4 pb-6 pt-2">
+            <nav className="flex flex-col gap-0.5 p-3">
               {NAV_LINKS.map((link) => (
                 <NavLink
                   key={link.to}
@@ -113,15 +113,15 @@ export function Navbar() {
                   end={link.end}
                   className={({ isActive }) =>
                     cn(
-                      "rounded-xl px-3 py-3 text-sm font-medium text-ink-700",
-                      isActive && "bg-ink-50 text-accent-600"
+                      "flex h-13 shrink-0 items-center rounded-2xl px-4 text-base font-semibold text-ink-900 transition-colors",
+                      isActive ? "bg-gold-50 text-accent-600" : "hover:bg-soft"
                     )
                   }
                 >
                   {link.label}
                 </NavLink>
               ))}
-              <div className="mt-2 flex items-center justify-between px-3 text-sm font-medium text-ink-700">
+              <div className="mt-2 flex items-center justify-between px-4 text-base font-semibold text-ink-900">
                 Appearance <ThemePicker />
               </div>
               <ButtonLink to="/rooms" className="mt-3 w-full">Book Now</ButtonLink>

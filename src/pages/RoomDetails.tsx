@@ -40,7 +40,7 @@ export default function RoomDetails() {
   if (loading) return <PageSpinner />;
   if (!room) {
     return (
-      <Container className="py-24">
+      <Container className="pb-10 pt-[104px] lg:pt-[132px]">
         <EmptyState title="Room not found" description="This room may no longer be listed." />
         <div className="mt-6 text-center">
           <ButtonLink to="/rooms" variant="outline">Back to Rooms</ButtonLink>
@@ -61,60 +61,65 @@ export default function RoomDetails() {
 
   return (
     <div>
-      <div className="relative h-[45vh] min-h-80 w-full overflow-hidden bg-navy-900">
-        {room.image_url ? (
-          <img src={room.image_url} alt={`${room.room_type} — Room ${room.room_number}`} className="h-full w-full object-cover opacity-90" />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-ink-600">
-            <DoorClosed className="h-16 w-16" />
-          </div>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-navy-950/80 via-navy-950/20 to-transparent" />
-        <Container className="absolute inset-x-0 bottom-8 text-white">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-400">{room.room_type}</p>
-          <h1 className="mt-2 font-display text-3xl font-semibold sm:text-5xl">Room {room.room_number}</h1>
-        </Container>
+      {/* On phones the photo starts behind the round corners of the header. */}
+      <div className="mx-auto max-w-[1264px] pt-11 lg:px-8 lg:pt-[108px]">
+        <div className="relative h-[45vh] min-h-80 w-full overflow-hidden bg-navy-900 lg:h-[420px] lg:rounded-4xl">
+          {room.image_url ? (
+            <img src={room.image_url} alt={`${room.room_type} — Room ${room.room_number}`} className="h-full w-full object-cover" />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-navy-400">
+              <DoorClosed className="h-16 w-16" />
+            </div>
+          )}
+          <div className="absolute inset-0 bg-linear-to-t from-navy-950/85 via-navy-950/35 to-transparent" />
+          <Container className="absolute inset-x-0 bottom-5 text-white lg:bottom-8">
+            <p className="text-[13px] font-semibold text-white">{room.room_type}</p>
+            <h1 className="type-h1 mt-1">Room {room.room_number}</h1>
+          </Container>
+        </div>
       </div>
 
-      <Section className="py-12 sm:py-16">
-        <Container className="grid grid-cols-1 gap-12 lg:grid-cols-3">
-          <motion.div variants={fadeUp} initial="initial" animate="animate" className="lg:col-span-2">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-6">
-              <div>
-                <p className="flex items-center gap-1.5 text-sm text-slate-500">
-                  <Users className="h-4 w-4" />
+      <Section>
+        <Container className="grid grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
+          <motion.div variants={fadeUp} initial="initial" animate="animate">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="fact-tile soft-card flex flex-col-reverse justify-between">
+                <p className="text-[15px] font-bold leading-snug text-ink-900">{formatCurrency(room.price)}</p>
+                <p className="type-small text-slate-500">per night</p>
+              </div>
+              <div className="fact-tile soft-card">
+                <p className="flex h-full flex-col justify-between gap-1 text-[15px] font-bold leading-snug text-ink-900">
+                  <Users className="h-5 w-5 text-slate-500" strokeWidth={1.75} />
                   {maxGuests ? `Up to ${maxGuests} guests` : "Ask us about guest capacity"}
                 </p>
               </div>
-              <div className="text-right">
-                <p className="font-display text-3xl font-semibold text-ink-900">{formatCurrency(room.price)}</p>
-                <p className="text-xs text-slate-500">per night</p>
-              </div>
+              {monthlyRate !== null && (
+                <p className="fact-tile soft-card col-span-2 sm:col-span-1">
+                  <span className="type-small block text-slate-500">Monthly rate for long stays: </span>
+                  <span className="block text-[15px] font-bold leading-snug text-ink-900">{formatCurrency(monthlyRate)}</span>
+                </p>
+              )}
             </div>
 
-            <p className="mt-6 text-base leading-relaxed text-slate-600">{describeRoom(room.room_type)}</p>
+            <p className="type-body mt-6 max-w-[700px] text-slate-600">{describeRoom(room.room_type)}</p>
 
-            {monthlyRate !== null && (
-              <p className="mt-4 rounded-2xl border border-gold-200 bg-gold-50/60 px-4 py-3 text-sm text-slate-700">
-                <span className="font-semibold text-ink-900">Monthly rate for long stays: {formatCurrency(monthlyRate)}</span>
-              </p>
-            )}
-
-            <p className="mt-10 text-sm font-semibold uppercase tracking-wide text-ink-800">What's Included</p>
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {AMENITIES.slice(0, 9).map((a) => (
-                <div key={a.label} className="flex items-center gap-2 text-sm text-slate-600">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-gold-500" /> {a.label}
-                </div>
-              ))}
+            <div className="soft-card mt-6 rounded-3xl p-5 lg:p-6">
+              <p className="type-card text-ink-900">What's Included</p>
+              <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3">
+                {AMENITIES.slice(0, 9).map((a) => (
+                  <div key={a.label} className="flex items-start gap-2.5 text-[15px] leading-snug text-ink-900">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-accent-600" /> {a.label}
+                  </div>
+                ))}
+              </div>
             </div>
 
             {typePhotos.length > 0 && (
               <>
-                <p className="mt-10 text-sm font-semibold uppercase tracking-wide text-ink-800">More Photos of This Room Type</p>
+                <p className="type-card mt-8 text-ink-900">More Photos of This Room Type</p>
                 <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {typePhotos.map((photo) => (
-                    <div key={photo.url} className="aspect-square overflow-hidden rounded-xl">
+                    <div key={photo.url} className="aspect-square overflow-hidden rounded-2xl">
                       <img src={photo.url} alt={photo.caption} loading="lazy" className="h-full w-full object-cover" />
                     </div>
                   ))}
@@ -123,9 +128,9 @@ export default function RoomDetails() {
             )}
           </motion.div>
 
-          <motion.div variants={fadeUp} initial="initial" animate="animate" className="lg:col-span-1">
-            <div className={cn("rounded-3xl border border-slate-100 p-4 shadow-lg sm:p-6", room.status === "maintenance" && "opacity-60")}>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-accent-600">Reserve This Room</p>
+          <motion.div variants={fadeUp} initial="initial" animate="animate">
+            <div className={cn("booking-look rounded-3xl p-5 dark:border dark:border-line", room.status === "maintenance" && "opacity-60")}>
+              <p className="type-label mb-4">Reserve This Room</p>
               {room.status === "maintenance" ? (
                 <EmptyState title="Currently unavailable" description="This room is temporarily out of service. Please choose another room." />
               ) : (
@@ -137,15 +142,15 @@ export default function RoomDetails() {
       </Section>
 
       {related.length > 0 && (
-        <Section className="bg-slate-50 py-16">
+        <Section>
           <Container>
-            <h2 className="mb-8 font-display text-2xl font-semibold text-ink-900">You may also like</h2>
+            <h2 className="type-h2 mb-6 text-ink-900 lg:mb-8">You may also like</h2>
             <motion.div
-              variants={staggerContainer(80)}
+              variants={staggerContainer(50)}
               initial="initial"
               whileInView="animate"
               viewport={{ once: true }}
-              className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5"
             >
               {related.map((r) => (
                 <RoomCard key={r.id} room={r} />
