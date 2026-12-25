@@ -2,7 +2,8 @@ import { motion } from "framer-motion";
 import { useServices } from "@/hooks/useServices";
 import { useSEO } from "@/hooks/useSEO";
 import { AMENITIES } from "@/data/content";
-import { formatCurrency, cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import { staggerContainer, staggerItem } from "@/lib/motion";
 import { Container, Section, SectionHeading } from "@/components/ui/layout-primitives";
 import { Skeleton } from "@/components/ui/misc";
@@ -32,10 +33,10 @@ export default function Amenities() {
           >
             {AMENITIES.map((a) => (
               <motion.div key={a.label} variants={staggerItem} className="flex flex-col items-center gap-3 rounded-2xl border border-slate-100 p-6 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-navy-50 text-navy-700">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-50 text-ink-700">
                   <a.icon className="h-5 w-5" />
                 </div>
-                <p className="text-sm font-medium text-navy-800">{a.label}</p>
+                <p className="text-sm font-medium text-ink-800">{a.label}</p>
               </motion.div>
             ))}
           </motion.div>
@@ -49,9 +50,9 @@ export default function Amenities() {
             {loading
               ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-full" />)
               : services.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between rounded-2xl bg-white p-5 shadow-sm">
-                    <span className="font-medium text-navy-800">{s.name}</span>
-                    <span className="font-display font-semibold text-gold-600">{formatCurrency(s.price)}</span>
+                  <div key={s.id} className="flex items-center justify-between rounded-2xl bg-surface p-5 shadow-sm">
+                    <span className="font-medium text-ink-800">{s.name}</span>
+                    <span className="font-display font-semibold text-accent-600">{formatCurrency(s.price)}</span>
                   </div>
                 ))}
           </div>

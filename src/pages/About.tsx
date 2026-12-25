@@ -39,7 +39,7 @@ export default function About() {
                 <li key={item.title} className="flex items-start gap-3 text-sm text-slate-600">
                   <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-gold-500" />
                   <span>
-                    <span className="font-medium text-navy-800">{item.title}.</span> {item.description}
+                    <span className="font-medium text-ink-800">{item.title}.</span> {item.description}
                   </span>
                 </li>
               ))}

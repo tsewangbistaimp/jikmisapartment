@@ -1,17 +1,20 @@
-import { useParams, Link } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { DoorClosed, Users, CheckCircle2 } from "lucide-react";
 import { useRoom, useRooms } from "@/hooks/useRooms";
 import { useSEO } from "@/hooks/useSEO";
-import { formatCurrency, cn } from "@/lib/utils";
+import type { Room } from "@/lib/database.types";
+import { formatCurrency } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import { fadeUp } from "@/lib/motion";
-import { AMENITIES, ROOM_TYPE_PHOTOS, maxGuestsFor, monthlyRateFor, getRoomTypeKey } from "@/data/content";
+import { AMENITIES, ROOM_TYPE_PHOTOS, maxGuestsFor, getRoomTypeKey } from "@/data/content";
+import { useMonthlyRate } from "@/hooks/useMonthlyRate";
 import { staggerContainer } from "@/lib/motion";
 import { Container, Section } from "@/components/ui/layout-primitives";
 import { PageSpinner, EmptyState } from "@/components/ui/misc";
 import { RoomCard } from "@/components/rooms/RoomCard";
 import { BookingForm } from "@/components/booking/BookingForm";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 
 // The `rooms` table has no free-text description column — this generates a
 // tasteful, honest generic description from the room_type instead of
@@ -31,6 +34,7 @@ export default function RoomDetails() {
   const { id } = useParams<{ id: string }>();
   const { room, loading } = useRoom(id);
   const { rooms } = useRooms();
+  const monthlyRate = useMonthlyRate(room);
   useSEO(room ? `Room ${room.room_number} — ${room.room_type}` : "Room Details", room ? describeRoom(room.room_type) : undefined);
 
   if (loading) return <PageSpinner />;
@@ -39,15 +43,19 @@ export default function RoomDetails() {
       <Container className="py-24">
         <EmptyState title="Room not found" description="This room may no longer be listed." />
         <div className="mt-6 text-center">
-          <Link to="/rooms">
-            <Button variant="outline">Back to Rooms</Button>
-          </Link>
+          <ButtonLink to="/rooms" variant="outline">Back to Rooms</ButtonLink>
         </div>
       </Container>
     );
   }
 
-  const related = rooms.filter((r) => r.id !== room.id).slice(0, 3);
+  // Rooms a guest can really book, the same kind of room first.
+  const typeKey = getRoomTypeKey(room.room_type);
+  const sameType = (r: Room) => (getRoomTypeKey(r.room_type) === typeKey ? 0 : 1);
+  const related = rooms
+    .filter((r) => r.id !== room.id && r.status !== "maintenance")
+    .sort((a, b) => sameType(a) - sameType(b))
+    .slice(0, 3);
   const typePhotos = findRoomTypePhotos(room.room_type);
   const maxGuests = maxGuestsFor(room.room_type);
 
@@ -57,7 +65,7 @@ export default function RoomDetails() {
         {room.image_url ? (
           <img src={room.image_url} alt={`${room.room_type} — Room ${room.room_number}`} className="h-full w-full object-cover opacity-90" />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-navy-600">
+          <div className="flex h-full w-full items-center justify-center text-ink-600">
             <DoorClosed className="h-16 w-16" />
           </div>
         )}
@@ -75,24 +83,24 @@ export default function RoomDetails() {
               <div>
                 <p className="flex items-center gap-1.5 text-sm text-slate-500">
                   <Users className="h-4 w-4" />
-                  {maxGuests ? `Comfortably fits up to ${maxGuests} guest${maxGuests === 1 ? "" : "s"}` : "Ask us about guest capacity"}
+                  {maxGuests ? `Up to ${maxGuests} guests` : "Ask us about guest capacity"}
                 </p>
               </div>
               <div className="text-right">
-                <p className="font-display text-3xl font-semibold text-navy-900">{formatCurrency(room.price)}</p>
-                <p className="text-xs text-slate-400">per night</p>
+                <p className="font-display text-3xl font-semibold text-ink-900">{formatCurrency(room.price)}</p>
+                <p className="text-xs text-slate-500">per night</p>
               </div>
             </div>
 
             <p className="mt-6 text-base leading-relaxed text-slate-600">{describeRoom(room.room_type)}</p>
 
-            {monthlyRateFor(room.room_type) !== undefined && (
+            {monthlyRate !== null && (
               <p className="mt-4 rounded-2xl border border-gold-200 bg-gold-50/60 px-4 py-3 text-sm text-slate-700">
-                <span className="font-semibold text-navy-900">Monthly rate (30 days): {formatCurrency(monthlyRateFor(room.room_type) as number)}</span>
+                <span className="font-semibold text-ink-900">Monthly rate for long stays: {formatCurrency(monthlyRate)}</span>
               </p>
             )}
 
-            <p className="mt-10 text-sm font-semibold uppercase tracking-wide text-navy-800">What's Included</p>
+            <p className="mt-10 text-sm font-semibold uppercase tracking-wide text-ink-800">What's Included</p>
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {AMENITIES.slice(0, 9).map((a) => (
                 <div key={a.label} className="flex items-center gap-2 text-sm text-slate-600">
@@ -103,7 +111,7 @@ export default function RoomDetails() {
 
             {typePhotos.length > 0 && (
               <>
-                <p className="mt-10 text-sm font-semibold uppercase tracking-wide text-navy-800">More Photos of This Room Type</p>
+                <p className="mt-10 text-sm font-semibold uppercase tracking-wide text-ink-800">More Photos of This Room Type</p>
                 <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {typePhotos.map((photo) => (
                     <div key={photo.url} className="aspect-square overflow-hidden rounded-xl">
@@ -116,8 +124,8 @@ export default function RoomDetails() {
           </motion.div>
 
           <motion.div variants={fadeUp} initial="initial" animate="animate" className="lg:col-span-1">
-            <div className={cn("rounded-3xl border border-slate-100 p-6 shadow-lg lg:sticky lg:top-28", room.status === "maintenance" && "opacity-60")}>
-              <p className="mb-4 font-display text-lg font-semibold text-navy-900">Reserve This Room</p>
+            <div className={cn("rounded-3xl border border-slate-100 p-4 shadow-lg sm:p-6", room.status === "maintenance" && "opacity-60")}>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-accent-600">Reserve This Room</p>
               {room.status === "maintenance" ? (
                 <EmptyState title="Currently unavailable" description="This room is temporarily out of service. Please choose another room." />
               ) : (
@@ -131,7 +139,7 @@ export default function RoomDetails() {
       {related.length > 0 && (
         <Section className="bg-slate-50 py-16">
           <Container>
-            <p className="mb-8 font-display text-2xl font-semibold text-navy-900">You May Also Like</p>
+            <h2 className="mb-8 font-display text-2xl font-semibold text-ink-900">You may also like</h2>
             <motion.div
               variants={staggerContainer(80)}
               initial="initial"

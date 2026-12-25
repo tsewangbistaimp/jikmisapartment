@@ -2,6 +2,9 @@ import { SITE } from "@/data/content";
 import { Container, Section } from "@/components/ui/layout-primitives";
 import { useSEO } from "@/hooks/useSEO";
 
+// The real date of the last change to this text. Update it with every change.
+const LAST_UPDATED = "24 December 2026";
+
 export default function Privacy() {
   useSEO("Privacy Policy");
   return (
@@ -12,10 +15,10 @@ export default function Privacy() {
         </Container>
       </div>
       <Section>
-        <Container className="max-w-3xl space-y-6 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-navy-900 [&_h2]:mt-8 [&_p]:mt-3 [&_p]:leading-relaxed [&_p]:text-slate-600">
+        <Container className="max-w-3xl space-y-6 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-ink-900 [&_h2]:mt-8 [&_p]:mt-3 [&_p]:leading-relaxed [&_p]:text-slate-600">
           {/* TODO: replace this placeholder policy with one reviewed by a
               lawyer for your jurisdiction — it is not legal advice. */}
-          <p className="text-sm text-slate-400">Last updated: {new Date().toLocaleDateString()}</p>
+          <p className="text-sm text-slate-500">Last updated: {LAST_UPDATED}</p>
 
           <div>
             <h2>Information We Collect</h2>
@@ -56,6 +59,16 @@ export default function Privacy() {
               phone number and booking and payment details are shared with Meta (WhatsApp) only to deliver these messages. We
               do not send marketing messages on WhatsApp. You can ask us to stop at any time by replying on WhatsApp or
               contacting us at {SITE.email}.
+            </p>
+          </div>
+
+          <div>
+            <h2>Saved in Your Browser</h2>
+            <p>
+              To show &ldquo;My bookings&rdquo;, this website saves each request you send in your own browser: the booking number,
+              room, dates, nights, total, price type and the day you sent it. Your name, phone, email and ID are not saved in this
+              list. Anyone who uses the same browser can see it. You can remove it by clearing the website data in your browser.
+              Your choice of light or dark colours is saved in the same way.
             </p>
           </div>
 

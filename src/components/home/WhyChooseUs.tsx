@@ -26,7 +26,7 @@ export function WhyChooseUs() {
                 <div className="mx-auto flex h-12 w-12 items-center justify-center text-gold-500">
                   <Icon className="h-9 w-9" strokeWidth={1.25} />
                 </div>
-                <p className="mt-4 font-display text-xl font-semibold text-navy-900">{item.title}</p>
+                <p className="mt-4 font-display text-xl font-semibold text-ink-900">{item.title}</p>
                 <p className="mt-2 text-sm leading-relaxed text-slate-500">{item.description}</p>
               </motion.div>
             );

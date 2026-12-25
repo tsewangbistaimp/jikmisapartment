@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Dark is chosen in src/lib/theme.ts: the visitor's choice, or the device. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: "Cormorant Garamond", "Playfair Display", Georgia, serif;
@@ -17,6 +20,23 @@
   --color-navy-700: #323544;
   --color-navy-800: #262938;
   --color-navy-900: #1c1e2b;
+  --color-navy-950: #12141d;
+
+  /* Colours that change in dark mode. `surface` is the background of cards
+     and inputs, `ink` is text and thin lines on them, `accent` is gold text.
+     Use navy only where a part stays dark in both, like the footer. */
+  --color-surface: #ffffff;
+  --color-ink-50: #f6f3ef;
+  --color-ink-100: #ebe6df;
+  --color-ink-200: #d2ccc3;
+  --color-ink-400: #7d7b82;
+  --color-ink-500: #585a67;
+  --color-ink-600: #414453;
+  --color-ink-700: #323544;
+  --color-ink-800: #262938;
+  --color-ink-900: #1c1e2b;
+  --color-accent-600: #a85d24;
+  --color-accent-700: #8f5124;
 
   /* Gold — the luxury accent used for CTAs, prices, and highlights. */
   --color-gold-50: #fff6ec;
@@ -29,6 +49,51 @@
   --color-gold-700: #8f5124;
   --color-gold-800: #6b3c1b;
   --color-gold-900: #482813;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-surface: #1f212c;
+  --color-ink-50: #282a37;
+  --color-ink-100: #343644;
+  --color-ink-200: #4a4c5a;
+  --color-ink-400: #96949b;
+  --color-ink-500: #b0aba3;
+  --color-ink-600: #c2bcb3;
+  --color-ink-700: #d2ccc3;
+  --color-ink-800: #e6e1d9;
+  --color-ink-900: #f6f3ef;
+  --color-accent-600: #eda765;
+  --color-accent-700: #f2b87f;
+
+  --color-slate-50: #1a1c26;
+  --color-slate-100: #2c2e3a;
+  --color-slate-200: #3b3d4b;
+  --color-slate-300: #6b6d7a;
+  --color-slate-400: #9b9da8;
+  --color-slate-500: #b1b3bd;
+  --color-slate-600: #c6c8d0;
+  --color-slate-700: #dadbe1;
+  --color-slate-900: #f2f2f5;
+
+  --color-gold-50: #33271c;
+  --color-gold-100: #4b3622;
+  --color-gold-200: #6f4c2a;
+  --color-red-50: #3a1f22;
+  --color-red-500: #f87171;
+  --color-red-600: #fca5a5;
+  --color-red-700: #fecaca;
+  --color-green-50: #17321f;
+  --color-green-700: #86efac;
+  --color-emerald-50: #15322a;
+  --color-emerald-100: #1d4438;
+  --color-emerald-600: #5fd6a4;
+  --color-emerald-700: #8ee6c0;
+  --color-amber-50: #33290f;
+  --color-amber-100: #4b3b16;
+  --color-amber-200: #64501f;
+  --color-amber-600: #fbbf24;
+  --color-amber-700: #fcd34d;
 }
 
 html {
@@ -51,7 +116,8 @@ body {
 }
 
 ::selection {
-  @apply bg-gold-200 text-navy-900;
+  background: #f9cf9b;
+  color: #1c1e2b;
 }
 
 h1, h2, h3, .font-display {
@@ -85,15 +151,51 @@ h1, h2, h3, .font-display {
 /* Redesign: soft, airy light page headers (replaces the dark navy banners). */
 .page-hero {
   background: radial-gradient(1200px 400px at 80% -10%, #fde9d2 0%, rgba(253, 233, 210, 0) 60%), linear-gradient(180deg, #fbf8f4 0%, #ffffff 100%);
-  color: var(--color-navy-900);
+  color: var(--color-ink-900);
 }
-.page-hero h1 { color: var(--color-navy-900); }
-.page-hero .text-gold-400 { color: var(--color-gold-600); }
-.page-hero .text-navy-200 { color: var(--color-navy-500); }
+.page-hero h1 { color: var(--color-ink-900); }
+.page-hero .text-gold-400 { color: var(--color-accent-600); }
+.page-hero .text-navy-200 { color: var(--color-ink-500); }
 
 /* Redesign: soft card surface used for feature and room cards. */
 .soft-card {
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(28, 30, 43, 0.05);
   box-shadow: 0 1px 2px rgba(28, 30, 43, 0.04), 0 18px 40px -22px rgba(28, 30, 43, 0.22);
+}
+
+/* Desktop hero: a soft fade so the text on the left is easy to read. */
+.hero-fade {
+  background: linear-gradient(90deg, #ffffff 0%, rgba(255, 255, 255, 0.94) 36%, rgba(255, 255, 255, 0.35) 62%, rgba(255, 255, 255, 0) 82%);
+}
+
+[data-theme="dark"] body {
+  background: #14161f;
+}
+[data-theme="dark"] .hero-fade {
+  background: linear-gradient(90deg, #14161f 0%, rgba(20, 22, 31, 0.94) 36%, rgba(20, 22, 31, 0.35) 62%, rgba(20, 22, 31, 0) 82%);
+}
+[data-theme="dark"] .glass-surface {
+  background: rgba(20, 22, 31, 0.88);
+}
+[data-theme="dark"] .page-hero {
+  background: radial-gradient(1200px 400px at 80% -10%, #3a2a1b 0%, rgba(58, 42, 27, 0) 60%), linear-gradient(180deg, #1a1c26 0%, #14161f 100%);
+}
+[data-theme="dark"] .soft-card {
+  background: var(--color-surface);
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+  }
+  .animate-pulse {
+    animation: none;
+  }
 }

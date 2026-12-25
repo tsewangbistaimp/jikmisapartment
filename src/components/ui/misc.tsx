@@ -35,7 +35,7 @@ export function PageSpinner() {
 export function EmptyState({ title, description }: { title: string; description?: string }) {
   return (
     <div className="rounded-3xl border border-dashed border-slate-200 px-6 py-16 text-center">
-      <p className="text-lg font-semibold text-navy-800">{title}</p>
+      <p className="text-lg font-semibold text-ink-800">{title}</p>
       {description && <p className="mt-2 text-sm text-slate-500">{description}</p>}
     </div>
   );

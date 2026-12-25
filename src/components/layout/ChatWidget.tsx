@@ -151,7 +151,7 @@ function renderText(text: string): React.ReactNode[] {
     const href = isPhone ? `https://wa.me/${part.replace(/\D/g, "")}` : trimmed;
     return (
       <React.Fragment key={i}>
-        <a href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-gold-700 underline underline-offset-2">
+        <a href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-accent-700 underline underline-offset-2">
           {trimmed}
         </a>
         {tail}
@@ -320,11 +320,11 @@ export function ChatWidget() {
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
             transition={{ duration: 0.18 }}
             className={cn(
-              "fixed z-[60] flex flex-col overflow-hidden bg-white",
+              "fixed z-[60] flex flex-col overflow-hidden bg-surface",
               // Phones: the chat fills the whole screen; the X at the top closes it.
               "inset-0 h-[100dvh]",
               // Larger screens: a floating panel above the chat button.
-              "sm:inset-auto sm:bottom-24 sm:right-4 sm:h-[560px] sm:max-h-[calc(100dvh-8rem)] sm:w-[380px] sm:rounded-3xl sm:border sm:border-navy-100 sm:shadow-[0_24px_60px_-20px_rgba(10,21,38,0.45)]",
+              "sm:inset-auto sm:bottom-24 sm:right-4 sm:h-[560px] sm:max-h-[calc(100dvh-8rem)] sm:w-[380px] sm:rounded-3xl sm:border sm:border-ink-100 sm:shadow-[0_24px_60px_-20px_rgba(10,21,38,0.45)]",
               "lg:bottom-24 lg:right-6"
             )}
           >
@@ -346,7 +346,7 @@ export function ChatWidget() {
               </button>
             </header>
 
-            <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-navy-50/60 px-4 py-4" aria-live="polite">
+            <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-ink-50/60 px-4 py-4" aria-live="polite">
               <Bubble from="assistant">
                 {"Namaste! 🙏 I'm Jikmis Assistant. Ask me about rooms, prices, dates or the apartment.\nNamaste! Room, price, date ra apartment ko barema sodhnuhos."}
               </Bubble>
@@ -358,14 +358,14 @@ export function ChatWidget() {
                 </React.Fragment>
               ))}
               {sending && (
-                <div className="flex items-center gap-2 text-xs text-navy-500">
+                <div className="flex items-center gap-2 text-xs text-ink-500">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" /> Typing…
                 </div>
               )}
             </div>
 
             <form
-              className="border-t border-navy-100 bg-white p-3"
+              className="border-t border-ink-100 bg-surface p-3"
               style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
               onSubmit={(e) => {
                 e.preventDefault();
@@ -384,7 +384,7 @@ export function ChatWidget() {
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={onKeyDown}
                   placeholder="Type your message…"
-                  className="max-h-28 min-h-[44px] flex-1 resize-none rounded-2xl border border-navy-200 bg-white px-3 py-2.5 text-base text-navy-900 placeholder:text-navy-400 focus:border-gold-400 focus:outline-none sm:text-sm"
+                  className="max-h-28 min-h-[44px] flex-1 resize-none rounded-2xl border border-ink-200 bg-surface px-3 py-2.5 text-base text-ink-900 placeholder:text-ink-400 focus:border-gold-400 focus:outline-none sm:text-sm"
                 />
                 <button
                   type="submit"
@@ -431,11 +431,11 @@ function Bubble({ from, children }: { from: ChatMessage["from"]; children: strin
   const guest = from === "guest";
   return (
     <div className={cn("flex flex-col", guest ? "items-end" : "items-start")}>
-      {from === "staff" && <span className="mb-1 ml-1 text-[11px] font-medium text-gold-700">Reception</span>}
+      {from === "staff" && <span className="mb-1 ml-1 text-[11px] font-medium text-accent-700">Reception</span>}
       <div
         className={cn(
           "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
-          guest ? "rounded-br-md bg-navy-900 text-white" : "rounded-bl-md bg-white text-navy-800 shadow-sm"
+          guest ? "rounded-br-md bg-navy-900 text-white" : "rounded-bl-md bg-surface text-ink-800 shadow-sm"
         )}
       >
         {guest ? children : renderText(children)}
@@ -447,7 +447,7 @@ function Bubble({ from, children }: { from: ChatMessage["from"]; children: strin
 function VideoBubble({ video }: { video: ChatVideo }) {
   return (
     <div className="flex justify-start">
-      <figure className="w-[85%] overflow-hidden rounded-2xl rounded-bl-md bg-white shadow-sm">
+      <figure className="w-[85%] overflow-hidden rounded-2xl rounded-bl-md bg-surface shadow-sm">
         <video
           src={video.url}
           controls
@@ -456,7 +456,7 @@ function VideoBubble({ video }: { video: ChatVideo }) {
           className="aspect-video w-full bg-navy-900 object-contain"
           aria-label={video.title}
         />
-        <figcaption className="px-3 py-2 text-xs text-navy-500">{video.title}</figcaption>
+        <figcaption className="px-3 py-2 text-xs text-ink-500">{video.title}</figcaption>
       </figure>
     </div>
   );
@@ -469,12 +469,12 @@ function DocBubble({ doc }: { doc: ChatDoc }) {
         href={doc.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex w-[85%] items-center gap-3 rounded-2xl rounded-bl-md bg-white px-3 py-2.5 text-sm text-navy-800 shadow-sm hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+        className="flex w-[85%] items-center gap-3 rounded-2xl rounded-bl-md bg-surface px-3 py-2.5 text-sm text-ink-800 shadow-sm hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
       >
         <FileText className="h-5 w-5 shrink-0 text-red-500" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{doc.title}</span>
-          <span className="block text-xs text-navy-500">PDF · tap to open</span>
+          <span className="block text-xs text-ink-500">PDF · tap to open</span>
         </span>
       </a>
     </div>

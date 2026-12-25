@@ -1,4 +1,5 @@
 import * as React from "react";
+import { readRpc } from "@/lib/read-rpc";
 import { supabase } from "@/lib/supabase";
 import type { Room } from "@/lib/database.types";
 
@@ -52,10 +53,14 @@ export function useRooms() {
 
   const load = React.useCallback(async () => {
     const { data, error } = await supabase.from("rooms").select("*").order("price", { ascending: true });
-    if (error) setError(error.message);
+    setLoading(false);
+    if (error) {
+      setError("The rooms could not be loaded.");
+      return; // keep the rooms already on screen
+    }
+    setError(null);
     const next = (data as Room[]) ?? [];
     setRooms((prev) => (sameJSON(prev, next) ? prev : next));
-    setLoading(false);
   }, []);
 
   React.useEffect(() => {
@@ -73,7 +78,12 @@ export function useRooms() {
     };
   }, [reloadSoon, instanceId]);
 
-  return { rooms, loading, error };
+  const reload = React.useCallback(() => {
+    setLoading(true);
+    void load();
+  }, [load]);
+
+  return { rooms, loading, error, reload };
 }
 
 export function useRoom(roomId: string | undefined) {
@@ -125,11 +135,13 @@ export type AvailabilityBadge = "available" | "limited" | "full";
  *  query). Recomputes whenever any booking changes, since an approval,
  *  rejection, or cancellation anywhere can shift a room's badge. */
 export function useRoomsAvailabilityBadges() {
-  const [badges, setBadges] = React.useState<Record<string, AvailabilityBadge>>({});
+  // null until they are loaded, so "not known yet" never looks like "free".
+  const [badges, setBadges] = React.useState<Record<string, AvailabilityBadge> | null>(null);
   const instanceId = React.useId();
 
   const load = React.useCallback(async () => {
-    const { data } = await supabase.rpc("get_rooms_availability_badges", { p_days: 14 });
+    const { data, error } = await supabase.rpc("get_rooms_availability_badges", { p_days: 14 });
+    if (error) return;
     const map: Record<string, AvailabilityBadge> = {};
     for (const row of (data as { room_id: string; badge: AvailabilityBadge }[]) ?? []) {
       map[row.room_id] = row.badge;
@@ -155,46 +167,28 @@ export function useRoomsAvailabilityBadges() {
   return badges;
 }
 
-export type BookedRange = { start: string; end: string };
-
-/** Final, targeted availability check for the exact [checkIn, checkOut)
- *  range the guest has picked — run right before enabling the submit
- *  button, independent of whatever the calendar grid is currently showing.
- *  Calls is_room_range_available() (a SECURITY DEFINER RPC) rather than
- *  querying `bookings` directly, since public.bookings has no anon SELECT
- *  policy at all — a direct query here would always silently return zero
- *  rows and this "final safety check" would always (wrongly) say available.
- *
- *  Only a CONFIRMED/checked-in booking blocks — a still-pending request
- *  from another guest never blocks a new request for the same dates; staff
- *  decide which (if any) to approve. This can never be trusted as the sole
- *  guard against double-booking on its own — the database's authoritative
- *  check inside create_public_booking() is. */
+/** Last check of the exact dates, with is_room_range_available(). It compares
+ *  only with confirmed and checked-in stays, never with other pending
+ *  requests. If the check fails, `status` is "error": not known, so not free.
+ *  The real guard against double booking is inside create_public_booking(). */
 export function useDateRangeAvailability(roomId: string | undefined, checkIn: string, checkOut: string) {
-  // null once a check has completed; undefined before any dates are picked
-  // or while a check is in flight (i.e. "unknown yet").
-  const [available, setAvailable] = React.useState<boolean | undefined>(undefined);
-  const [checking, setChecking] = React.useState(false);
+  const [state, setState] = React.useState<{ key: string; status: "free" | "booked" | "error" } | null>(null);
+  const [attempt, setAttempt] = React.useState(0);
+  const wanted = roomId && checkIn && checkOut && checkOut > checkIn ? `${roomId}|${checkIn}|${checkOut}` : null;
 
   React.useEffect(() => {
-    if (!roomId || !checkIn || !checkOut || new Date(checkOut) <= new Date(checkIn)) {
-      setAvailable(undefined);
-      return;
-    }
+    if (!wanted) return;
     let cancelled = false;
-    setChecking(true);
-    setAvailable(undefined);
-    supabase
-      .rpc("is_room_range_available", { p_room_id: roomId, p_check_in: checkIn, p_check_out: checkOut })
-      .then(({ data }) => {
-        if (cancelled) return;
-        setAvailable(data === true);
-        setChecking(false);
-      });
+    setState(null);
+    void readRpc<boolean>("is_room_range_available", { p_room_id: roomId, p_check_in: checkIn, p_check_out: checkOut }).then((result) => {
+      if (!cancelled) setState({ key: wanted, status: !result.ok ? "error" : result.data ? "free" : "booked" });
+    });
     return () => {
       cancelled = true;
     };
-  }, [roomId, checkIn, checkOut]);
+  }, [wanted, roomId, checkIn, checkOut, attempt]);
 
-  return { available: available === undefined ? null : available, checking };
+  const reload = React.useCallback(() => setAttempt((n) => n + 1), []);
+  const status: "idle" | "loading" | "free" | "booked" | "error" = !wanted ? "idle" : state?.key === wanted ? state.status : "loading";
+  return { status, reload };
 }

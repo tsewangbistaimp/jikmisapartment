@@ -1,36 +1,40 @@
+import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { MapPin, Phone, Mail, Clock, MessageCircle } from "lucide-react";
 import { contactFormSchema, type ContactFormValues } from "@/lib/schemas";
 import { SITE } from "@/data/content";
+import { whatsappLink } from "@/lib/whatsapp";
 import { fadeUp } from "@/lib/motion";
 import { useSEO } from "@/hooks/useSEO";
 import { Container, Section, SectionHeading } from "@/components/ui/layout-primitives";
 import { Label, Input, Textarea, FieldError } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 
 export default function Contact() {
   useSEO("Contact Us", "Get in touch with Jikmis Apartment, your apartment in Boudha, Kathmandu, for reservations and inquiries.");
   const {
     register,
     handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<ContactFormValues>({ resolver: zodResolver(contactFormSchema) });
 
-  // NOTE: there's no "contact_messages" table in the existing database, and
-  // this task's rules say not to invent new backend tables/logic without a
-  // clear need. This form validates input and shows a confirmation, but does
-  // not yet deliver the message anywhere — wire it up to an email service
-  // (e.g. a Supabase Edge Function that sends via Resend/SendGrid) or a new,
-  // explicitly-approved table before relying on it for real inquiries.
-  const onSubmit = handleSubmit(async () => {
-    await new Promise((r) => setTimeout(r, 600));
-    toast.success("Message received — we'll get back to you shortly.");
-    reset();
-  });
+  const [opened, setOpened] = React.useState<{ how: "whatsapp" | "email"; href: string } | null>(null);
+
+  // The website does not send messages itself. It opens WhatsApp or the
+  // guest's email app with the text filled in, and the guest presses send.
+  const openWith = (how: "whatsapp" | "email") =>
+    handleSubmit(({ name, message }) => {
+      const text = `Hello, my name is ${name}.\n\n${message}`;
+      const href =
+        how === "whatsapp"
+          ? whatsappLink(text)
+          : `mailto:${SITE.email}?subject=${encodeURIComponent("Message from the website")}&body=${encodeURIComponent(text)}`;
+      setOpened({ how, href });
+      if (how === "email") window.location.href = href;
+      else window.open(href, "_blank", "noopener,noreferrer");
+    });
 
   return (
     <div>
@@ -61,11 +65,9 @@ export default function Contact() {
               </li>
             </ul>
 
-            <a href={SITE.social.whatsapp} target="_blank" rel="noreferrer" className="mt-6 inline-block">
-              <Button variant="outline" size="sm">
+            <ButtonLink href={SITE.social.whatsapp} target="_blank" rel="noreferrer" variant="outline" size="sm" className="mt-6">
                 <MessageCircle className="h-4 w-4" /> Chat on WhatsApp
-              </Button>
-            </a>
+              </ButtonLink>
 
           </motion.div>
 
@@ -74,31 +76,39 @@ export default function Contact() {
             initial="initial"
             whileInView="animate"
             viewport={{ once: true }}
-            onSubmit={onSubmit}
+            onSubmit={openWith("whatsapp")}
+            noValidate
             className="space-y-4 rounded-3xl border border-slate-100 p-6 shadow-lg sm:p-8"
           >
             <div>
-              <Label htmlFor="name">Full Name</Label>
-              <Input id="name" {...register("name")} />
-              <FieldError message={errors.name?.message} />
-            </div>
-            <div>
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" {...register("email")} />
-              <FieldError message={errors.email?.message} />
-            </div>
-            <div>
-              <Label htmlFor="phone">Phone (optional)</Label>
-              <Input id="phone" {...register("phone")} />
+              <Label htmlFor="name">Your name</Label>
+              <Input id="name" autoComplete="name" aria-invalid={!!errors.name} aria-describedby="name-error" {...register("name")} />
+              <FieldError id="name-error" message={errors.name?.message} />
             </div>
             <div>
               <Label htmlFor="message">Message</Label>
-              <Textarea id="message" rows={5} {...register("message")} />
-              <FieldError message={errors.message?.message} />
+              <Textarea id="message" rows={5} aria-invalid={!!errors.message} aria-describedby="message-error" {...register("message")} />
+              <FieldError id="message-error" message={errors.message?.message} />
             </div>
-            <Button type="submit" className="w-full" loading={isSubmitting}>
-              Send Message
+            <Button type="submit" className="w-full">
+              <MessageCircle className="h-4 w-4" /> Send on WhatsApp
             </Button>
+            <Button type="button" variant="outline" className="w-full" onClick={openWith("email")}>
+              <Mail className="h-4 w-4" /> Send by email
+            </Button>
+            <p role="status" className="text-sm leading-relaxed text-slate-600">
+              {!opened ? (
+                "WhatsApp or your email app opens with your message. You press send there."
+              ) : (
+                <>
+                  Your message is not sent yet. Press send in {opened.how === "whatsapp" ? "WhatsApp" : "your email app"}. If it did not open,{" "}
+                  <a href={opened.href} target="_blank" rel="noreferrer" className="font-medium text-accent-700 underline underline-offset-2">
+                    open it here
+                  </a>
+                  .
+                </>
+              )}
+            </p>
           </motion.form>
         </Container>
       </Section>

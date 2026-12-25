@@ -16,7 +16,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-3 bottom-3 z-40 flex items-center justify-between rounded-full border border-white/60 bg-white/90 px-3 py-2 shadow-[0_12px_40px_-12px_rgba(10,21,38,0.35)] backdrop-blur-xl lg:hidden"
+      className="fixed inset-x-3 bottom-3 z-40 flex items-center justify-between rounded-full border border-surface/60 bg-surface/90 px-3 py-2 shadow-[0_12px_40px_-12px_rgba(10,21,38,0.35)] backdrop-blur-xl lg:hidden"
       style={{ paddingBottom: "calc(0.5rem + env(safe-area-inset-bottom))" }}
     >
       {TABS.map(({ to, label, icon: Icon, end }) => (
@@ -26,7 +26,7 @@ export function MobileTabBar() {
               <span
                 className={cn(
                   "flex h-11 w-11 items-center justify-center rounded-full transition-colors",
-                  isActive ? "bg-navy-900 text-white" : "text-navy-500"
+                  isActive ? "bg-navy-900 text-white dark:bg-gold-500" : "text-ink-500"
                 )}
               >
                 <Icon className="h-5 w-5" strokeWidth={1.75} />
