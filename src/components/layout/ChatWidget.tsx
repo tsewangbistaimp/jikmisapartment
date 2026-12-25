@@ -151,7 +151,7 @@ function renderText(text: string): React.ReactNode[] {
     const href = isPhone ? `https://wa.me/${part.replace(/\D/g, "")}` : trimmed;
     return (
       <React.Fragment key={i}>
-        <a href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-accent-700 underline underline-offset-2">
+        <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#ae3a33] underline underline-offset-2">
           {trimmed}
         </a>
         {tail}
@@ -318,35 +318,35 @@ export function ChatWidget() {
             initial={{ opacity: 0, y: 16, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.26, ease: [0.215, 0.61, 0.355, 1] }}
             className={cn(
               "fixed z-[60] flex flex-col overflow-hidden bg-surface",
               // Phones: the chat fills the whole screen; the X at the top closes it.
               "inset-0 h-[100dvh]",
               // Larger screens: a floating panel above the chat button.
-              "sm:inset-auto sm:bottom-24 sm:right-4 sm:h-[560px] sm:max-h-[calc(100dvh-8rem)] sm:w-[380px] sm:rounded-3xl sm:border sm:border-ink-100 sm:shadow-[0_24px_60px_-20px_rgba(10,21,38,0.45)]",
+              "sm:inset-auto sm:bottom-[84px] sm:right-4 sm:h-[560px] sm:max-h-[calc(100dvh-12rem)] sm:w-[380px] sm:rounded-3xl sm:shadow-[0_8px_30px_rgba(0,0,0,0.14)] dark:sm:border dark:sm:border-line",
               "lg:bottom-24 lg:right-6"
             )}
           >
             <header
-              className="flex items-center justify-between gap-3 bg-navy-900 px-4 py-3 text-white"
+              className="flex items-center justify-between gap-3 bg-chat px-5 py-3 text-white"
               style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}
             >
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">Jikmis Assistant</p>
-                <p className="truncate text-xs text-white/70">Usually replies in seconds</p>
+                <p className="truncate text-base font-bold tracking-[-0.01em]">Jikmis Assistant</p>
+                <p className="truncate text-[13px] text-white/75">Usually replies in seconds</p>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close chat"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 sm:h-9 sm:w-9 sm:bg-transparent sm:hover:bg-white/10"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
               >
                 <X className="h-5 w-5" />
               </button>
             </header>
 
-            <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-ink-50/60 px-4 py-4" aria-live="polite">
+            <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-page px-4 py-4" aria-live="polite">
               <Bubble from="assistant">
                 {"Namaste! 🙏 I'm Jikmis Assistant. Ask me about rooms, prices, dates or the apartment.\nNamaste! Room, price, date ra apartment ko barema sodhnuhos."}
               </Bubble>
@@ -358,14 +358,14 @@ export function ChatWidget() {
                 </React.Fragment>
               ))}
               {sending && (
-                <div className="flex items-center gap-2 text-xs text-ink-500">
+                <div className="flex items-center gap-2 text-[13px] text-ink-500">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" /> Typing…
                 </div>
               )}
             </div>
 
             <form
-              className="border-t border-ink-100 bg-surface p-3"
+              className="border-t border-line bg-surface p-3"
               style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
               onSubmit={(e) => {
                 e.preventDefault();
@@ -384,21 +384,21 @@ export function ChatWidget() {
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={onKeyDown}
                   placeholder="Type your message…"
-                  className="max-h-28 min-h-[44px] flex-1 resize-none rounded-2xl border border-ink-200 bg-surface px-3 py-2.5 text-base text-ink-900 placeholder:text-ink-400 focus:border-gold-400 focus:outline-none sm:text-sm"
+                  className="max-h-28 min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-control bg-surface px-4 py-[11px] text-base text-ink-900 placeholder:text-ink-400 focus:border-accent-600 focus:inset-ring-1 focus:inset-ring-accent-600 focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={sending || !draft.trim() || tooLong}
                   aria-label="Send message"
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gold-500 text-white shadow-[0_8px_20px_-8px_rgba(217,132,60,0.8)] transition-colors hover:bg-gold-600 disabled:opacity-50"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gold-500 text-white transition-colors hover:bg-gold-600 disabled:bg-control disabled:text-ink-500"
                 >
-                  <Send className="h-4 w-4" />
+                  <Send className="h-5 w-5" />
                 </button>
               </div>
               {tooLong ? (
-                <p className="mt-1.5 text-xs text-red-600">Please keep your message under {MAX_CHARS} characters.</p>
+                <p className="mt-1.5 text-[13px] text-red-600">Please keep your message under {MAX_CHARS} characters.</p>
               ) : (
-                <p className="mt-1.5 text-[11px] leading-snug text-navy-400">
+                <p className="mt-2 text-xs leading-snug text-ink-500">
                   AI answers can be wrong. Reception confirms all bookings and prices.
                 </p>
               )}
@@ -415,7 +415,7 @@ export function ChatWidget() {
         whileHover={{ y: -2 }}
         whileTap={{ scale: 0.95 }}
         className={cn(
-          "fixed bottom-24 right-4 z-[60] h-14 w-14 items-center justify-center rounded-full bg-gold-500 text-white shadow-[0_12px_30px_-10px_rgba(217,132,60,0.9)] hover:bg-gold-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 lg:bottom-6 lg:right-6",
+          "fixed bottom-[84px] right-4 z-[60] h-14 w-14 items-center justify-center rounded-full bg-gold-500 text-white shadow-[0_4px_18px_rgba(0,0,0,0.22)] transition-colors hover:bg-gold-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 lg:bottom-6 lg:right-6",
           // While the chat is open on phones/tablets the panel has its own close button.
           open ? "hidden lg:flex" : "flex"
         )}
@@ -431,11 +431,11 @@ function Bubble({ from, children }: { from: ChatMessage["from"]; children: strin
   const guest = from === "guest";
   return (
     <div className={cn("flex flex-col", guest ? "items-end" : "items-start")}>
-      {from === "staff" && <span className="mb-1 ml-1 text-[11px] font-medium text-accent-700">Reception</span>}
+      {from === "staff" && <span className="mb-1 ml-1 text-xs font-semibold text-accent-600">Reception</span>}
       <div
         className={cn(
-          "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
-          guest ? "rounded-br-md bg-navy-900 text-white" : "rounded-bl-md bg-surface text-ink-800 shadow-sm"
+          "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-[15px] leading-[1.5]",
+          guest ? "rounded-br-[6px] bg-chat text-white" : "rounded-bl-[6px] bg-white text-navy-900"
         )}
       >
         {guest ? children : renderText(children)}
@@ -447,7 +447,7 @@ function Bubble({ from, children }: { from: ChatMessage["from"]; children: strin
 function VideoBubble({ video }: { video: ChatVideo }) {
   return (
     <div className="flex justify-start">
-      <figure className="w-[85%] overflow-hidden rounded-2xl rounded-bl-md bg-surface shadow-sm">
+      <figure className="w-[85%] overflow-hidden rounded-2xl rounded-bl-[6px] bg-white">
         <video
           src={video.url}
           controls
@@ -456,7 +456,7 @@ function VideoBubble({ video }: { video: ChatVideo }) {
           className="aspect-video w-full bg-navy-900 object-contain"
           aria-label={video.title}
         />
-        <figcaption className="px-3 py-2 text-xs text-ink-500">{video.title}</figcaption>
+        <figcaption className="px-4 py-2.5 text-[13px] text-navy-500">{video.title}</figcaption>
       </figure>
     </div>
   );
@@ -469,12 +469,12 @@ function DocBubble({ doc }: { doc: ChatDoc }) {
         href={doc.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex w-[85%] items-center gap-3 rounded-2xl rounded-bl-md bg-surface px-3 py-2.5 text-sm text-ink-800 shadow-sm hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+        className="flex w-[85%] items-center gap-3 rounded-2xl rounded-bl-[6px] bg-white px-4 py-3 text-[15px] text-navy-900 transition-colors hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
       >
-        <FileText className="h-5 w-5 shrink-0 text-red-500" aria-hidden />
+        <FileText className="h-5 w-5 shrink-0 text-[#ae3a33]" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{doc.title}</span>
-          <span className="block text-xs text-ink-500">PDF · tap to open</span>
+          <span className="block text-[13px] text-navy-500">PDF · tap to open</span>
         </span>
       </a>
     </div>

@@ -9,12 +9,13 @@ export default function Booking() {
   const roomId = searchParams.get("room") ?? undefined;
 
   return (
-    <div>
-      <div className="page-hero pb-16 pt-32 text-center sm:pt-40">
-        <Container>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold-400">Reserve Your Stay</p>
-          <h1 className="mt-3 font-display text-4xl font-semibold sm:text-5xl">Book Online</h1>
-          <p className="mx-auto mt-4 max-w-xl text-navy-200">Send a request. We confirm it after your advance payment. Best rate guaranteed, no booking fees.</p>
+    // The cream page goes on behind the round corners of the footer.
+    <div className="booking-look -mb-[52px] min-h-dvh pb-[72px] lg:-mb-[68px] lg:pb-[104px]">
+      <div className="page-hero">
+        <Container className="max-w-2xl">
+          <p className="type-label">Reserve Your Stay</p>
+          <h1 className="mt-2 type-h1 text-ink-900">Book Online</h1>
+          <p className="type-body mt-3 max-w-[700px] text-slate-500">Send a request. We confirm it after your advance payment. Best rate guaranteed, no booking fees.</p>
         </Container>
       </div>
 

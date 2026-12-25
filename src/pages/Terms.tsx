@@ -10,16 +10,16 @@ export default function Terms() {
   useSEO("Terms & Conditions");
   return (
     <div>
-      <div className="page-hero pb-16 pt-32 text-center sm:pt-40">
-        <Container>
-          <h1 className="font-display text-4xl font-semibold sm:text-5xl">Terms & Conditions</h1>
+      <div className="page-hero">
+        <Container className="max-w-[764px]">
+          <h1 className="type-h1 text-ink-900">Terms & Conditions</h1>
         </Container>
       </div>
       <Section>
-        <Container className="max-w-3xl space-y-6 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-ink-900 [&_h2]:mt-8 [&_p]:mt-3 [&_p]:leading-relaxed [&_p]:text-slate-600">
+        <Container className="legal-cards max-w-[764px] space-y-3 lg:space-y-5 [&_h2]:type-card [&_h2]:text-ink-900 [&_div>p]:type-body [&_div>p]:mt-3 [&_div>p]:text-slate-600">
           {/* TODO: replace this placeholder with terms reviewed by a lawyer
               for your jurisdiction — it is not legal advice. */}
-          <p className="text-sm text-slate-500">Last updated: {LAST_UPDATED}</p>
+          <p className="type-small text-slate-500">Last updated: {LAST_UPDATED}</p>
 
           <div>
             <h2>Booking & Payment</h2>
@@ -36,10 +36,10 @@ export default function Terms() {
 
           <div>
             <h2>Change or cancel</h2>
-            <ChangeCancelRules className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-slate-600" />
+            <ChangeCancelRules className="type-body mt-3 list-disc space-y-2 pl-5 text-slate-600" />
             <p>
               WhatsApp:{" "}
-              <a href={SITE.social.whatsapp} target="_blank" rel="noreferrer" className="font-medium text-accent-700 underline underline-offset-2">
+              <a href={SITE.social.whatsapp} target="_blank" rel="noreferrer" className="font-semibold text-accent-600 underline underline-offset-2">
                 {SITE.phone}
               </a>
               . Email: {SITE.email}.

@@ -34,11 +34,11 @@ export default function Rooms() {
 
   return (
     <div>
-      <div className="page-hero pb-16 pt-32 text-center sm:pt-40">
+      <div className="page-hero">
         <Container>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold-400">Our Rooms</p>
-          <h1 className="mt-3 font-display text-4xl font-semibold sm:text-5xl">Find Your Perfect Stay</h1>
-          <p className="mx-auto mt-4 max-w-xl text-navy-200">
+          <p className="type-label">Our Rooms</p>
+          <h1 className="mt-2 type-h1 text-ink-900">Find Your Perfect Stay</h1>
+          <p className="type-body mt-3 max-w-[700px] text-slate-500">
             Every apartment is fully equipped, freshly cleaned, and ready for you — book directly for the best available rate.
           </p>
         </Container>
@@ -47,19 +47,19 @@ export default function Rooms() {
       <Section>
         <Container>
           {rooms.length > 0 && (
-            <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="relative sm:w-72">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="relative sm:w-80">
+                <Search className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" />
                 <Input
                   type="search"
                   aria-label="Search rooms"
                   placeholder="Room number or type"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-10"
+                  className="rounded-full pl-13"
                 />
               </div>
-              <div role="group" aria-label="Room type" className="flex flex-wrap gap-2">
+              <div role="group" aria-label="Room type" className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-1">
                 {TYPES.filter((t) => t.key === "all" || rooms.some((r) => getRoomTypeKey(r.room_type) === t.key)).map((t) => (
                   <FilterButton key={t.key} active={type === t.key} onClick={() => setType(t.key)}>
                     {t.label}
@@ -72,13 +72,13 @@ export default function Rooms() {
             </div>
           )}
           {loading ? (
-            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
               {Array.from({ length: 6 }).map((_, i) => (
                 <RoomCardSkeleton key={i} />
               ))}
             </div>
           ) : error && rooms.length === 0 ? (
-            <div role="alert" className="space-y-6 text-center">
+            <div role="alert" className="space-y-2 text-center">
               <EmptyState title="We could not load the rooms" description="Please check your internet connection." />
               <Button variant="outline" onClick={reload}>
                 Try again
@@ -87,7 +87,7 @@ export default function Rooms() {
           ) : rooms.length === 0 ? (
             <EmptyState title="No rooms available right now" description="Please check back soon or contact us directly." />
           ) : shown.length === 0 ? (
-            <div className="space-y-6 text-center">
+            <div className="space-y-2 text-center">
               <EmptyState title="No room matches" description="Try another word or room type." />
               <Button
                 variant="outline"
@@ -101,10 +101,10 @@ export default function Rooms() {
             </div>
           ) : (
             <motion.div
-              variants={staggerContainer(80)}
+              variants={staggerContainer(50)}
               initial="initial"
               animate="animate"
-              className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5"
             >
               {shown.map((room) => (
                 <RoomCard key={room.id} room={room} badge={badges?.[room.id]} />

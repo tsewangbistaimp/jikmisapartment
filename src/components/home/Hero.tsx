@@ -51,13 +51,13 @@ function HeroSlideshow({ images = HERO_IMAGES }: { images?: { src: string; alt: 
           className="absolute inset-0 h-full w-full object-cover"
         />
       </AnimatePresence>
-      <div className="absolute inset-x-0 bottom-8 z-10 flex justify-center gap-2">
+      <div className="absolute bottom-6 left-5 z-10 flex gap-1.5 lg:bottom-9 lg:left-12">
         {HERO_IMAGES.map((img, i) => (
           <button
             key={img.src}
             onClick={() => setIndex(i)}
             aria-label={`Show slide ${i + 1}`}
-            className={`h-1.5 rounded-full transition-all ${i === index ? "w-6 bg-gold-400" : "w-1.5 bg-white/50 lg:bg-navy-900/20"}`}
+            className={`relative h-[5px] rounded-full transition-all duration-[260ms] before:absolute before:-inset-x-[3px] before:-inset-y-3 ${i === index ? "w-6 bg-white" : "w-2 bg-white/50"}`}
           />
         ))}
       </div>
@@ -73,53 +73,52 @@ export function Hero() {
   const bannerVideo = banner.find((m) => m.media_type === "video");
   const bannerImages = banner.filter((m) => m.media_type === "image").map((m) => ({ src: m.file_url, alt: m.caption || m.title }));
   return (
-    <section className="relative flex min-h-screen items-center overflow-hidden bg-navy-900 lg:bg-surface">
-      {bannerVideo ? (
-        <video
-          key={bannerVideo.file_url}
-          src={bannerVideo.file_url}
-          autoPlay={!reduceMotion}
-          muted
-          loop
-          playsInline
-          preload="auto"
-          aria-label={bannerVideo.title}
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-      ) : (
-        <HeroSlideshow images={bannerImages.length > 0 ? bannerImages : HERO_IMAGES} />
-      )}
-      {/* Phones: image fills the screen with a dark fade for readable white text. */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/75 lg:hidden" />
-      {/* Desktop: airy white fade from the left so dark text sits on a light surface. */}
-      <div
-        className="hero-fade absolute inset-0 hidden lg:block"
-      />
-      <div className="pointer-events-none absolute -right-24 top-24 h-96 w-96 rounded-full bg-gold-500/10 blur-3xl" />
+    <section className="pb-5 pt-[92px] lg:pb-0 lg:pt-[108px]">
+      <Container>
+        <div className="relative flex min-h-[480px] items-end overflow-hidden rounded-3xl bg-navy-900 lg:min-h-[560px] lg:rounded-4xl">
+          {bannerVideo ? (
+            <video
+              key={bannerVideo.file_url}
+              src={bannerVideo.file_url}
+              autoPlay={!reduceMotion}
+              muted
+              loop
+              playsInline
+              preload="auto"
+              aria-label={bannerVideo.title}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            <HeroSlideshow images={bannerImages.length > 0 ? bannerImages : HERO_IMAGES} />
+          )}
+          {/* A dark fade over the photo, so the white text is easy to read. */}
+          <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,.2),rgba(22,22,24,.6)_18%,rgba(22,22,24,.88))]" />
 
-      <Container className="relative z-20 pt-24 text-white lg:text-ink-900">
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>
-          <div className="mb-6 flex items-center gap-2 text-gold-400">
-            <MapPin className="h-4 w-4" />
-            <span className="text-sm text-white/85 lg:text-ink-500">Jikmis Apartment · Boudha, Kathmandu — steps from Boudhanath Stupa</span>
+          <div className="relative z-20 mb-14 w-full max-w-[640px] px-5 pt-28 text-white lg:mb-20 lg:box-content lg:px-12 lg:pt-24">
+            <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.215, 0.61, 0.355, 1] }}>
+              <div className="mb-3 flex items-start gap-2 text-white lg:mb-4">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
+                <span className="text-[13px] font-medium leading-normal text-white">Jikmis Apartment · Boudha, Kathmandu — steps from Boudhanath Stupa</span>
+              </div>
+
+              <h1 className="font-display text-[32px] font-bold leading-[1.12] tracking-[-0.03em] lg:text-[56px] lg:leading-[1.08]">
+                Your Apartment in Boudha, <span className="text-white">Steps From the Stupa</span>
+              </h1>
+              <p className="type-body mt-4 max-w-xl text-white">
+                Jikmis Apartment offers fully-equipped serviced apartments in Boudha, Kathmandu, designed for comfort whether you're staying a night or a month. Book directly, always at our best rate.
+              </p>
+
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:mt-8">
+                <ButtonLink to="/rooms" size="lg" className="w-full sm:w-auto">
+                    Check Availability <ArrowRight className="h-4 w-4" />
+                  </ButtonLink>
+                <ButtonLink to="/about" size="lg" variant="outlineLight" className="w-full sm:w-auto">
+                    Discover More
+                  </ButtonLink>
+              </div>
+            </motion.div>
           </div>
-
-          <h1 className="max-w-2xl font-display text-5xl font-semibold leading-[1.1] sm:text-6xl lg:text-7xl">
-            Your Apartment in Boudha, <span className="text-gold-300 lg:text-gold-500">Steps From the Stupa</span>
-          </h1>
-          <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/85 lg:text-ink-500">
-            Jikmis Apartment offers fully-equipped serviced apartments in Boudha, Kathmandu, designed for comfort whether you're staying a night or a month. Book directly, always at our best rate.
-          </p>
-
-          <div className="mt-10 flex flex-col gap-4 sm:flex-row">
-            <ButtonLink to="/rooms" size="lg" className="w-full sm:w-auto">
-                Check Availability <ArrowRight className="h-4 w-4" />
-              </ButtonLink>
-            <ButtonLink to="/about" size="lg" variant="outlineLight" className="w-full sm:w-auto lg:border-ink-200 lg:bg-surface/80 lg:text-ink-800 lg:hover:bg-surface">
-                Discover More
-              </ButtonLink>
-          </div>
-        </motion.div>
+        </div>
       </Container>
     </section>
   );

@@ -15,7 +15,7 @@ export function FeaturedRooms() {
   return (
     <Section>
       <Container>
-        <div className="flex flex-wrap items-end justify-between gap-6">
+        <div className="flex items-end justify-between gap-6">
           <SectionHeading eyebrow="Featured Rooms" title="Live Rates, Real Availability" description="Pulled directly from our reservations system — what you see is what's actually free." />
           <ButtonLink to="/rooms" variant="outline" className="hidden sm:inline-flex">
               View All Rooms <ArrowRight className="h-4 w-4" />
@@ -23,18 +23,18 @@ export function FeaturedRooms() {
         </div>
 
         {loading ? (
-          <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-3 lg:mt-8 lg:gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 3 }).map((_, i) => (
               <RoomCardSkeleton key={i} />
             ))}
           </div>
         ) : (
           <motion.div
-            variants={staggerContainer(100)}
+            variants={staggerContainer(50)}
             initial="initial"
             whileInView="animate"
             viewport={{ once: true, margin: "-80px" }}
-            className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3"
+            className="mt-6 grid grid-cols-1 gap-3 lg:mt-8 lg:gap-5 sm:grid-cols-2 lg:grid-cols-3"
           >
             {featured.map((room) => (
               <RoomCard key={room.id} room={room} badge={badges?.[room.id]} />
@@ -42,7 +42,7 @@ export function FeaturedRooms() {
           </motion.div>
         )}
 
-        <div className="mt-8 text-center sm:hidden">
+        <div className="mt-6 sm:hidden">
           <ButtonLink to="/rooms" variant="outline" className="w-full">
               View All Rooms <ArrowRight className="h-4 w-4" />
             </ButtonLink>

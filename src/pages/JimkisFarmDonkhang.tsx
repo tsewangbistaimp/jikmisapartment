@@ -38,11 +38,11 @@ export default function JimkisFarmDonkhang() {
 
   return (
     <div>
-      <div className="page-hero pb-16 pt-32 text-center sm:pt-40">
-        <Container>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold-400">Our Partners</p>
-          <h1 className="mt-3 font-display text-4xl font-semibold sm:text-5xl">Jimki's Farm & Donkhang</h1>
-          <p className="mx-auto mt-4 max-w-2xl text-navy-300">
+      <div className="page-hero">
+        <Container className="max-w-5xl">
+          <p className="type-label">Our Partners</p>
+          <h1 className="mt-2 type-h1 text-ink-900">Jimki's Farm & Donkhang</h1>
+          <p className="type-body mt-3 max-w-[700px] text-slate-500">
             Two family businesses under one name — a cozy apartment & cafe in Boudha, and quality Mustang
             produce supplied straight from the highlands.
           </p>
@@ -52,11 +52,11 @@ export default function JimkisFarmDonkhang() {
       <Section>
         <Container className="max-w-5xl">
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={{ opacity: 0, y: 18 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="overflow-hidden rounded-3xl shadow-lg"
+            transition={{ duration: 0.26, ease: [0.215, 0.61, 0.355, 1] }}
+            className="overflow-hidden rounded-3xl lg:rounded-4xl"
           >
             <img
               src="/images/promo/jimkis-farm-donkhang.jpg"
@@ -67,35 +67,34 @@ export default function JimkisFarmDonkhang() {
           </motion.div>
 
           <SectionHeading
-            className="mt-16"
+            className="mt-10 lg:mt-18"
             eyebrow="Get In Touch"
             title="Reach Either Business Directly"
             description="Whether you're booking a stay or sourcing fresh Mustang produce, here's how to reach us."
-            align="center"
           />
 
           <motion.div
-            variants={staggerContainer(80)}
+            variants={staggerContainer(50)}
             initial="initial"
             whileInView="animate"
             viewport={{ once: true }}
-            className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2"
+            className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:mt-8 lg:gap-5"
           >
             {[DONKHANG_CARD, FARM_CARD].map((card) => (
               <motion.div
                 key={card.title}
                 variants={staggerItem}
-                className="rounded-2xl border border-slate-100 p-6 transition-colors hover:border-gold-200"
+                className="soft-card rounded-3xl p-5 lg:p-6"
               >
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-ink-50 text-ink-700">
-                  <card.icon className="h-5 w-5" />
+                <div className="icon-circle">
+                  <card.icon />
                 </div>
-                <p className="mt-4 font-display text-lg font-semibold text-ink-900">{card.title}</p>
-                <p className="mt-1 text-sm text-slate-500">{card.description}</p>
-                <ul className="mt-4 space-y-2">
+                <p className="mt-4 type-card text-ink-900">{card.title}</p>
+                <p className="type-body mt-1 text-slate-500">{card.description}</p>
+                <ul className="mt-4 space-y-2.5">
                   {card.items.map((item) => (
-                    <li key={item.label} className="flex items-center gap-2.5 text-sm text-slate-600">
-                      <item.icon className="h-4 w-4 shrink-0 text-gold-500" />
+                    <li key={item.label} className="flex items-center type-body gap-2.5 text-ink-900">
+                      <item.icon className="h-5 w-5 shrink-0 text-accent-600" />
                       {item.label}
                     </li>
                   ))}
@@ -104,10 +103,10 @@ export default function JimkisFarmDonkhang() {
             ))}
           </motion.div>
 
-          <div className="mt-10 flex flex-col items-center justify-center gap-4 rounded-2xl bg-ink-50 px-6 py-8 text-center sm:flex-row sm:justify-around sm:text-left">
+          <div className="soft-card mt-3 flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:justify-around lg:mt-5 lg:p-6">
             {FARM_HIGHLIGHTS.map((h) => (
-              <div key={h.label} className="flex items-center gap-2.5 text-sm font-medium text-ink-800">
-                <h.icon className="h-4 w-4 text-accent-600" />
+              <div key={h.label} className="flex items-center gap-2.5 text-[15px] font-semibold text-ink-900">
+                <h.icon className="h-5.5 w-5.5 shrink-0 text-accent-600" strokeWidth={1.75} />
                 {h.label}
               </div>
             ))}

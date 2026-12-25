@@ -35,7 +35,7 @@ export function EmailVerificationField({
 
   if (verified) {
     return (
-      <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+      <p className="mt-2 flex items-center gap-1.5 text-[13px] font-medium text-emerald-600">
         <CheckCircle2 className="h-3.5 w-3.5" /> Email verified
       </p>
     );
@@ -55,12 +55,12 @@ export function EmailVerificationField({
           <MailCheck className="h-3.5 w-3.5" /> Send Verification Code
         </Button>
         {error && (
-          <p className="flex items-center gap-1.5 text-xs text-red-600">
+          <p className="flex items-center gap-1.5 text-[13px] text-red-600">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {error}
           </p>
         )}
         {!error && (
-          <p className="text-xs text-slate-500">We'll email a 6-digit code to verify this address before you can book.</p>
+          <p className="text-[13px] text-slate-500">We'll email a 6-digit code to verify this address before you can book.</p>
         )}
       </div>
     );
@@ -68,7 +68,7 @@ export function EmailVerificationField({
 
   if (status === "sending") {
     return (
-      <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+      <p className="mt-2 flex items-center gap-1.5 text-[13px] text-slate-500">
         <Loader2 className="h-3.5 w-3.5 animate-spin" /> Sending verification code…
       </p>
     );
@@ -95,7 +95,7 @@ export function EmailVerificationField({
           className="sm:max-w-[160px]"
         />
         <div className="flex gap-2">
-          <Button type="button" size="sm" onClick={handleVerify} loading={status === "verifying"} disabled={code.length !== 6}>
+          <Button type="button" variant="navy" size="sm" onClick={handleVerify} loading={status === "verifying"} disabled={code.length !== 6}>
             Verify
           </Button>
           <Button type="button" variant="ghost" size="sm" onClick={handleSend} disabled={cooldown > 0}>
@@ -104,11 +104,11 @@ export function EmailVerificationField({
         </div>
       </div>
       {error ? (
-        <p className="flex items-center gap-1.5 text-xs text-red-600">
+        <p className="flex items-center gap-1.5 text-[13px] text-red-600">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {error}
         </p>
       ) : (
-        <p className="text-xs text-slate-500">Check {email} for your code — it expires in 10 minutes.</p>
+        <p className="text-[13px] text-slate-500">Check {email} for your code — it expires in 10 minutes.</p>
       )}
     </div>
   );

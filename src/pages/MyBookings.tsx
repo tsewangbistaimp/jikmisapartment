@@ -11,8 +11,8 @@ import { SavedBookingDetails } from "@/components/booking/SavedBookingDetails";
 
 function BookingCard({ booking, ended }: { booking: SavedBooking; ended: boolean }) {
   return (
-    <article aria-label={`Booking ${booking.number}`} className="space-y-4">
-      <div className="rounded-3xl border border-slate-100 bg-surface p-6 shadow-lg">
+    <article aria-label={`Booking ${booking.number}`} className="space-y-3 lg:space-y-5">
+      <div className="soft-card rounded-3xl p-5 lg:p-6">
         <SavedBookingDetails booking={booking} />
         {!ended && <ChangeCancelButton bookingNumber={booking.number} className="mt-2 w-full" />}
       </div>
@@ -30,17 +30,17 @@ export default function MyBookings() {
 
   return (
     <div>
-      <div className="page-hero pb-12 pt-32 text-center sm:pt-40">
-        <Container>
-          <h1 className="font-display text-4xl font-semibold sm:text-5xl">My bookings</h1>
-          <p className="mx-auto mt-4 max-w-xl text-navy-200">Only bookings sent from this browser are shown here.</p>
+      <div className="page-hero">
+        <Container className="max-w-xl">
+          <h1 className="type-h1 text-ink-900">My bookings</h1>
+          <p className="type-body mt-3 max-w-[700px] text-slate-500">Only bookings sent from this browser are shown here.</p>
         </Container>
       </div>
 
-      <Section className="py-12 sm:py-16">
-        <Container className="max-w-xl space-y-10">
+      <Section>
+        <Container className="max-w-xl space-y-3 lg:space-y-5">
           {bookings.length === 0 && (
-            <div className="space-y-6 text-center">
+            <div className="space-y-2 text-center">
               <EmptyState title="No bookings here yet" description="If you booked on another phone or browser, look in your email for the details." />
               <ButtonLink to="/rooms">See our rooms</ButtonLink>
             </div>
@@ -52,8 +52,8 @@ export default function MyBookings() {
           {open.length > 0 && <ArrivalCard />}
 
           {bookings.length > 0 && (
-            <section className="rounded-3xl border border-slate-100 bg-surface p-5 sm:p-6">
-              <h2 className="font-display text-xl font-semibold text-ink-900">Change or cancel</h2>
+            <section className="soft-card rounded-3xl p-5 lg:p-6">
+              <h2 className="type-card text-ink-900">Change or cancel</h2>
               <div className="mt-3">
                 <ChangeCancelRules />
               </div>
@@ -61,8 +61,8 @@ export default function MyBookings() {
           )}
 
           {ended.length > 0 && (
-            <section className="space-y-6">
-              <h2 className="font-display text-2xl font-semibold text-ink-900">Past dates</h2>
+            <section className="space-y-4 pt-6">
+              <h2 className="type-h2 text-ink-900">Past dates</h2>
               {ended.map((b) => (
                 <BookingCard key={b.number} booking={b} ended />
               ))}

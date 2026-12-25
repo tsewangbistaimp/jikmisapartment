@@ -9,16 +9,16 @@ export default function Privacy() {
   useSEO("Privacy Policy");
   return (
     <div>
-      <div className="page-hero pb-16 pt-32 text-center sm:pt-40">
-        <Container>
-          <h1 className="font-display text-4xl font-semibold sm:text-5xl">Privacy Policy</h1>
+      <div className="page-hero">
+        <Container className="max-w-[764px]">
+          <h1 className="type-h1 text-ink-900">Privacy Policy</h1>
         </Container>
       </div>
       <Section>
-        <Container className="max-w-3xl space-y-6 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-ink-900 [&_h2]:mt-8 [&_p]:mt-3 [&_p]:leading-relaxed [&_p]:text-slate-600">
+        <Container className="legal-cards max-w-[764px] space-y-3 lg:space-y-5 [&_h2]:type-card [&_h2]:text-ink-900 [&_div>p]:type-body [&_div>p]:mt-3 [&_div>p]:text-slate-600">
           {/* TODO: replace this placeholder policy with one reviewed by a
               lawyer for your jurisdiction — it is not legal advice. */}
-          <p className="text-sm text-slate-500">Last updated: {LAST_UPDATED}</p>
+          <p className="type-small text-slate-500">Last updated: {LAST_UPDATED}</p>
 
           <div>
             <h2>Information We Collect</h2>
