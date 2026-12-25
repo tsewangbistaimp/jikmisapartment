@@ -41,6 +41,13 @@ export const SITE = {
   },
 };
 
+/** The refund rule, chosen by the owner on 25 December 2026. Every page that
+ *  talks about cancelling shows these same words. */
+export const REFUND_RULE = {
+  early: "Cancel 7 or more days before your check-in day: you get your full advance back.",
+  late: "Cancel less than 7 days before your check-in day: no refund.",
+};
+
 export interface Amenity {
   icon: LucideIcon;
   label: string;

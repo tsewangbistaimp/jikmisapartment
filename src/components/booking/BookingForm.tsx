@@ -9,7 +9,7 @@ import { formatDate, todayInNepal } from "@/lib/dates";
 import { advanceFor, formatCurrency, formatExact } from "@/lib/money";
 import { stayConflicts } from "@/lib/stay-ranges";
 import { hasUnconfirmedRequest, sendBooking, type SendResult } from "@/lib/send-booking";
-import { SITE, maxGuestsFor } from "@/data/content";
+import { REFUND_RULE, SITE, maxGuestsFor } from "@/data/content";
 import { useRooms, useDateRangeAvailability } from "@/hooks/useRooms";
 import { useRoomCalendar } from "@/hooks/useRoomCalendar";
 import { useBookingPrice } from "@/hooks/useBookingPrice";
@@ -565,6 +565,9 @@ export function BookingForm({ initialRoomId }: { initialRoomId?: string }) {
           <p className="text-sm leading-relaxed text-slate-600">
             This is a request. We confirm it after your {price.quote ? `advance payment of ${formatExact(advanceFor(price.quote.total_amount))}` : "advance payment"}.
             To change or cancel later, write to us on WhatsApp.
+          </p>
+          <p className="text-sm leading-relaxed text-slate-600">
+            {REFUND_RULE.early} {REFUND_RULE.late}
           </p>
 
           {(locked || unsureBefore) && (
