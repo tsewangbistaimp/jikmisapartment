@@ -1,67 +1,59 @@
-import { motion } from "framer-motion";
 import { ShieldCheck, Wallet } from "lucide-react";
-import { fadeUp } from "@/lib/motion";
-import type { PublicBookingResult } from "@/lib/database.types";
+import type { SavedBooking } from "@/lib/saved-bookings";
+import { todayInNepal } from "@/lib/dates";
+import { advanceFor, formatExact } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 import { useEsewaPayment } from "@/hooks/useEsewaPayment";
 
-/** Shown only for display. The real amount is always decided by the server
- *  (esewa_start_payment in the database), never by this page. */
-function formatNpr(amount: number) {
-  return new Intl.NumberFormat("en-NP", {
-    style: "currency",
-    currency: "NPR",
-    maximumFractionDigits: 2,
-  }).format(amount || 0);
-}
-
 /** "Pay with eSewa" for a guest signed in with Google: pay exactly 50% or
- *  the full amount (the owner's rule). */
-export function EsewaPayBox({ booking }: { booking: PublicBookingResult }) {
+ *  the full amount (the owner's rule). The amounts here are only shown; the
+ *  real amount is always decided by the server (esewa_start_payment in the
+ *  database), never by this page. Needs the booking's id, so requests saved
+ *  before this was added don't show it. */
+export function EsewaPayBox({ booking }: { booking: SavedBooking }) {
   const { startPayment, starting, error } = useEsewaPayment();
-  const half = Math.round(booking.total_amount * 50) / 100;
+  if (!booking.id || todayInNepal() > booking.checkIn) return null;
 
   return (
-    <motion.div
-      variants={fadeUp}
-      initial="initial"
-      animate="animate"
-      transition={{ delay: 0.12 }}
-      className="mt-8 rounded-3xl border border-emerald-100 bg-emerald-50/60 p-6"
-    >
-      <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-navy-900">
+    <section aria-label="Pay online with eSewa" className="soft-card rounded-3xl p-5 lg:p-6">
+      <h3 className="type-card flex items-center gap-2 text-ink-900">
         <Wallet className="h-5 w-5 text-emerald-600" /> Pay online with eSewa
-      </h2>
-      <p className="mt-2 text-sm leading-relaxed text-slate-600">
+      </h3>
+      <p className="type-body mt-1 text-slate-600">
         Pay now and your booking is confirmed automatically as soon as eSewa confirms the payment. No screenshot needed.
       </p>
 
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <Button
+          type="button"
           className="w-full sm:flex-1"
           onClick={() => startPayment(booking, "half")}
           loading={starting === "half"}
           disabled={starting !== null}
         >
-          Pay 50% ({formatNpr(half)})
+          Pay 50% ({formatExact(advanceFor(booking.total))})
         </Button>
         <Button
+          type="button"
           variant="navy"
           className="w-full sm:flex-1"
           onClick={() => startPayment(booking, "full")}
           loading={starting === "full"}
           disabled={starting !== null}
         >
-          Pay full ({formatNpr(booking.total_amount)})
+          Pay full ({formatExact(booking.total)})
         </Button>
       </div>
 
-      {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
+      {error && (
+        <p role="alert" className="type-small mt-3 text-rose-600">
+          {error}
+        </p>
+      )}
 
-      <p className="mt-4 flex items-center gap-1.5 text-xs text-slate-500">
-        <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> You'll pay on eSewa's own secure page. We never see
-        your eSewa password.
+      <p className="type-small mt-3 flex items-center gap-1.5 text-slate-500">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" /> You pay on eSewa's own secure page. We never see your eSewa password.
       </p>
-    </motion.div>
+    </section>
   );
 }

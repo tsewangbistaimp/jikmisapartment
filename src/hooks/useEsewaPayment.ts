@@ -1,6 +1,6 @@
 import * as React from "react";
 import { supabase, supabaseAuth } from "@/lib/supabase";
-import type { PublicBookingResult } from "@/lib/database.types";
+import type { SavedBooking } from "@/lib/saved-bookings";
 
 /** eSewa payment for a website booking's advance.
  *
@@ -18,7 +18,7 @@ export type EsewaOption = "half" | "full";
 /** Remembers the booking so the failure page can offer "Try again". */
 const LAST_BOOKING_KEY = "jikmis-esewa-last-booking";
 
-export function rememberBookingForPayment(booking: PublicBookingResult) {
+export function rememberBookingForPayment(booking: SavedBooking) {
   try {
     sessionStorage.setItem(LAST_BOOKING_KEY, JSON.stringify(booking));
   } catch {
@@ -26,10 +26,10 @@ export function rememberBookingForPayment(booking: PublicBookingResult) {
   }
 }
 
-export function recallBookingForPayment(): PublicBookingResult | null {
+export function recallBookingForPayment(): SavedBooking | null {
   try {
     const raw = sessionStorage.getItem(LAST_BOOKING_KEY);
-    return raw ? (JSON.parse(raw) as PublicBookingResult) : null;
+    return raw ? (JSON.parse(raw) as SavedBooking) : null;
   } catch {
     return null;
   }
@@ -71,14 +71,14 @@ export function useEsewaPayment() {
   const [starting, setStarting] = React.useState<EsewaOption | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
-  const startPayment = React.useCallback(async (booking: PublicBookingResult, option: EsewaOption) => {
+  const startPayment = React.useCallback(async (booking: SavedBooking, option: EsewaOption) => {
     setError(null);
     setStarting(option);
     rememberBookingForPayment(booking);
 
     // supabaseAuth carries the guest's Google sign-in, which the server checks.
     const { data, error: fnError } = await supabaseAuth.functions.invoke("esewa-initiate", {
-      body: { booking_id: booking.booking_id, option },
+      body: { booking_id: booking.id, option },
     });
 
     if (fnError) {

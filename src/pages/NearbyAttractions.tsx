@@ -9,39 +9,39 @@ export default function NearbyAttractions() {
   useSEO("Nearby Attractions", "Everything worth seeing near Jikmis Apartment, our apartment in Boudha, Kathmandu.");
   return (
     <div>
-      <div className="page-hero pb-16 pt-32 text-center sm:pt-40">
+      <div className="page-hero">
         <Container>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold-400">Explore</p>
-          <h1 className="mt-3 font-display text-4xl font-semibold sm:text-5xl">Nearby Attractions</h1>
+          <p className="type-label">Explore</p>
+          <h1 className="mt-2 type-h1 text-ink-900">Nearby Attractions</h1>
         </Container>
       </div>
 
       <Section>
-        <Container className="max-w-4xl">
+        <Container>
           <SectionHeading eyebrow="Around The Neighborhood" title="What's Close By" description={`Everything within easy reach of ${SITE.address}.`} />
 
           <motion.div
-            variants={staggerContainer(80)}
+            variants={staggerContainer(50)}
             initial="initial"
             whileInView="animate"
             viewport={{ once: true }}
-            className="mt-10 space-y-4"
+            className="mt-6 grid grid-cols-1 gap-3 lg:mt-8 lg:grid-cols-2 lg:gap-5"
           >
             {NEARBY_ATTRACTIONS.map((a) => (
               <motion.div
                 key={a.name}
                 variants={staggerItem}
-                className="flex items-start gap-4 rounded-2xl border border-slate-100 p-6 transition-colors hover:border-gold-200"
+                className="soft-card flex items-start gap-3.5 rounded-3xl p-5 lg:p-6"
               >
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy-50 text-navy-700">
-                  <MapPin className="h-5 w-5" />
+                <div className="icon-circle">
+                  <MapPin />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-display text-lg font-semibold text-navy-900">{a.name}</p>
-                    <span className="rounded-full bg-gold-50 px-2.5 py-0.5 text-xs font-semibold text-gold-700">{a.distance}</span>
+                    <p className="type-item text-ink-900">{a.name}</p>
+                    <span className="pill bg-soft text-ink-500">{a.distance}</span>
                   </div>
-                  <p className="mt-1 text-sm text-slate-500">{a.description}</p>
+                  <p className="type-body mt-1 text-slate-500">{a.description}</p>
                 </div>
               </motion.div>
             ))}

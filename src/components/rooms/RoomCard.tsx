@@ -1,12 +1,13 @@
-import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { DoorClosed, Users, ArrowRight } from "lucide-react";
-import { formatCurrency, cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import { staggerItem } from "@/lib/motion";
-import { maxGuestsFor, monthlyRateFor } from "@/data/content";
+import { maxGuestsFor } from "@/data/content";
+import { useMonthlyRate } from "@/hooks/useMonthlyRate";
 import type { Room } from "@/lib/database.types";
 import type { AvailabilityBadge } from "@/hooks/useRooms";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 
 const BADGE_CONFIG: Record<AvailabilityBadge, { label: string; dot: string; pill: string }> = {
   available: { label: "Available", dot: "bg-green-500", pill: "bg-green-50 text-green-700" },
@@ -17,73 +18,75 @@ const BADGE_CONFIG: Record<AvailabilityBadge, { label: string; dot: string; pill
 export function RoomCard({ room, badge }: { room: Room; badge?: AvailabilityBadge }) {
   const unavailable = room.status === "maintenance";
   const maxGuests = maxGuestsFor(room.room_type);
+  const monthlyRate = useMonthlyRate(room);
   const badgeConfig = badge ? BADGE_CONFIG[badge] : null;
 
   return (
     <motion.div
       variants={staggerItem}
-      className="group flex flex-col overflow-hidden soft-card rounded-3xl transition-shadow hover:shadow-xl"
+      className="group soft-card flex flex-col rounded-3xl p-2.5"
     >
-      <div className="relative h-56 w-full overflow-hidden">
+      <div className="relative h-50 w-full shrink-0 overflow-hidden rounded-2xl">
         {room.image_url ? (
           <img
             src={room.image_url}
             alt={`${room.room_type} — Room ${room.room_number}`}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-cover transition-transform duration-[260ms] group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-navy-50 to-navy-100 text-navy-300">
+          <div className="flex h-full w-full items-center justify-center bg-soft text-ink-400">
             <DoorClosed className="h-10 w-10" />
           </div>
         )}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 to-transparent" />
-        <p className="absolute bottom-3 left-4 font-display text-lg font-semibold text-white drop-shadow">Room {room.room_number}</p>
         {unavailable ? (
-          <span className="absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-slate-600">
-            Temporarily Unavailable
+          <span className="absolute left-2.5 top-2.5 flex rounded-full bg-surface p-[3px]">
+            <span className="pill bg-soft text-ink-500">
+              <span className="h-[7px] w-[7px] rounded-full bg-ink-400" /> Temporarily Unavailable
+            </span>
           </span>
         ) : (
           badgeConfig && (
-            <span className={cn("absolute right-3 top-3 flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold", badgeConfig.pill)}>
-              <span className={cn("h-1.5 w-1.5 rounded-full", badgeConfig.dot)} /> {badgeConfig.label}
+            <span className="absolute left-2.5 top-2.5 flex rounded-full bg-surface p-[3px]">
+              <span className={cn("pill", badgeConfig.pill)}>
+                <span className={cn("h-[7px] w-[7px] rounded-full", badgeConfig.dot)} /> {badgeConfig.label}
+              </span>
             </span>
           )
         )}
       </div>
 
-      <div className="flex flex-1 flex-col p-6">
-        <p className="text-xs font-semibold uppercase tracking-wide text-gold-600">{room.room_type}</p>
-        <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
+      <div className="flex flex-1 flex-col px-1.5 pb-1.5 pt-3.5">
+        <p className="font-display text-base font-bold tracking-[-0.01em] text-ink-900">Room {room.room_number}</p>
+        <p className="type-small mt-0.5 text-slate-500">{room.room_type}</p>
+        <p className="type-small mt-0.5 flex items-center gap-1.5 text-slate-500">
           <Users className="h-4 w-4" />
-          {maxGuests ? `Fits up to ${maxGuests} guest${maxGuests === 1 ? "" : "s"}` : "Ask us about guest capacity"}
+          {maxGuests ? `Up to ${maxGuests} guests` : "Ask us about guest capacity"}
         </p>
 
-        <div className="mt-4 flex items-baseline gap-1">
-          <span className="font-display text-2xl font-semibold text-navy-900">{formatCurrency(room.price)}</span>
-          <span className="text-sm text-slate-400">/ night</span>
+        <div className="mt-3 flex items-baseline gap-1.5 self-start rounded-full bg-soft px-3.5 py-2">
+          <span className="font-display text-base font-bold tracking-[-0.01em] text-ink-900">{formatCurrency(room.price)}</span>
+          <span className="text-xs text-slate-500">per night</span>
         </div>
-        {monthlyRateFor(room.room_type) !== undefined && (
-          <p className="mt-1 text-sm text-slate-500">
-            <span className="font-semibold text-navy-800">{formatCurrency(monthlyRateFor(room.room_type) as number)}</span> / month (30 days)
+        {monthlyRate !== null && (
+          <p className="type-small mt-2 text-slate-500">
+            <span className="font-semibold">{formatCurrency(monthlyRate)}</span> per month for long stays
           </p>
         )}
 
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-          <Link to={`/rooms/${room.id}`} className="flex-1">
-            <Button variant="outline" className="w-full">
-              View Details
+        <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
+          <ButtonLink to={`/rooms/${room.id}`} variant="outline" className="px-3" aria-label={`View details of room ${room.room_number}`}>
+            View Details
+          </ButtonLink>
+          {unavailable ? (
+            <Button className="px-3" disabled>
+              Book Now
             </Button>
-          </Link>
-          <Link to={`/booking?room=${room.id}`} className={cn("flex-1", unavailable && "pointer-events-none")}>
-            <Button
-              variant="primary"
-              className={cn("w-full", unavailable && "pointer-events-none opacity-60")}
-              disabled={unavailable}
-            >
+          ) : (
+            <ButtonLink to={`/booking?room=${room.id}`} className="px-3" aria-label={`Book room ${room.room_number} now`}>
               Book Now <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
+            </ButtonLink>
+          )}
         </div>
       </div>
     </motion.div>

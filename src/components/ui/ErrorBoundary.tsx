@@ -30,16 +30,16 @@ export class ErrorBoundary extends React.Component<Props, State> {
     if (!this.state.error) return this.props.children;
 
     return (
-      <div className="flex min-h-screen items-center justify-center bg-navy-900 px-4 text-center">
+      <div className="flex min-h-screen items-center justify-center bg-page px-4 text-center">
         <div className="max-w-md">
-          <AlertTriangle className="mx-auto h-8 w-8 text-gold-400" />
-          <h1 className="mt-4 font-display text-xl font-semibold text-white">Something went wrong</h1>
-          <p className="mt-2 text-sm text-navy-200">
+          <span className="icon-circle mx-auto size-18 [&>svg]:size-8"><AlertTriangle /></span>
+          <h1 className="type-card mt-5 text-ink-900">Something went wrong</h1>
+          <p className="type-body mt-2 text-slate-500">
             This page hit an unexpected error — often a one-off. Reloading almost always fixes it.
           </p>
           <button
             onClick={() => window.location.reload()}
-            className="mt-5 inline-flex items-center gap-2 rounded-full bg-gold-500 px-5 py-2.5 text-sm font-semibold text-navy-900 hover:bg-gold-400"
+            className="mt-6 inline-flex h-13 items-center gap-2 rounded-full bg-gold-500 px-6 text-base font-semibold tracking-[-0.01em] text-white transition hover:bg-gold-600 active:scale-[0.97]"
           >
             <RefreshCw className="h-4 w-4" /> Reload page
           </button>

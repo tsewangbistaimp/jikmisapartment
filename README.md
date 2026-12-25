@@ -42,6 +42,7 @@ npm install
 npm run dev       # local dev server
 npm run build     # tsc -b && vite build — verified clean, 0 errors/warnings
 npm run lint      # oxlint — 0 warnings
+npm test          # dates in four time zones, money, sending a booking
 ```
 
 ## 4. Placeholder content to replace before launch
@@ -55,11 +56,11 @@ copy" rule) — search that file for `TODO` to find every spot:
 - `SITE.mapEmbedUrl` — currently a generic Google Maps search embed for Thamel
 - `SITE.social.facebook` / `.instagram` / `.whatsapp` — currently `#`
 - `NEARBY_ATTRACTIONS` — 5 sample Kathmandu/Thamel entries
-- `TESTIMONIALS` — 3 sample guest reviews
+- `TESTIMONIALS` — empty, so the reviews part of Home is hidden until you add real ones
 - Hero/About imagery — currently pulled from `room-images` storage bucket; add
   dedicated marketing photos if you want imagery beyond actual room photos
-- `Terms.tsx` cancellation policy — the system has no automated cancellation logic;
-  the copy asks guests to contact the property directly. Replace with your real policy.
+- `REFUND_RULE` — the refund rule shown on every page that talks about cancelling
+- `docs/proposals/` — database changes that wait for a yes
 
 Everything else — rooms, prices, availability, booking creation — is live data from the
 real database, same as the admin dashboard sees.

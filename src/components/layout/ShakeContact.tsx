@@ -2,6 +2,7 @@ import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MessageCircle, Phone, X } from "lucide-react";
 import { SITE } from "@/data/content";
+import { telLink } from "@/lib/utils";
 
 // Shake gesture: the phone is flicked right, then left, then right again.
 // A single sideways flick makes the sensor swing one way (speeding up) and
@@ -15,16 +16,19 @@ const REVERSALS_NEEDED = 4; // direction flips needed (about right-left-right)
 const WINDOW_MS = 1500; // all flips must happen within this time
 const MIN_FLIP_GAP_MS = 40; // ignore sensor noise flipping faster than this
 const COOLDOWN_MS = 3000; // after opening, ignore further shakes briefly
-// Number shown and dialled by the "Call us" button (WhatsApp keeps SITE.phone).
-const CALL_NUMBER_DISPLAY = "+977 9863594966";
-const CALL_NUMBER_TEL = "tel:+9779863594966";
 const IOS_DENIED_KEY = "jikmis-shake-permission-denied";
+// The same popup also opens by itself once per visit, shortly after the
+// website first loads. Remembered in sessionStorage, so it won't reappear
+// while the visitor moves between pages, but does on their next visit.
+const WELCOME_SHOWN_KEY = "jikmis-contact-popup-shown";
+const WELCOME_DELAY_MS = 1500;
 
 type MotionWithPermission = typeof DeviceMotionEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
 
 export function ShakeContact() {
   const [open, setOpen] = React.useState(false);
   const [debug, setDebug] = React.useState<string | null>(null);
+  const closeRef = React.useRef<HTMLButtonElement>(null);
   const flips = React.useRef<number[]>([]);
   const lastSign = React.useRef(0);
   const lastOpen = React.useRef(0);
@@ -123,11 +127,34 @@ export function ShakeContact() {
     return () => window.removeEventListener("click", ask);
   }, []);
 
+  // Open automatically once per visit when the website is first opened.
+  React.useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(WELCOME_SHOWN_KEY) === "1") return;
+    } catch {
+      /* storage unavailable: still show it once for this page load */
+    }
+    const timer = window.setTimeout(() => {
+      try {
+        window.sessionStorage.setItem(WELCOME_SHOWN_KEY, "1");
+      } catch {
+        /* ignore */
+      }
+      setOpen(true);
+    }, WELCOME_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   React.useEffect(() => {
     if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      before?.focus?.();
+    };
   }, [open]);
 
 
@@ -144,55 +171,58 @@ export function ShakeContact() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 p-4 sm:items-center"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
           onClick={() => setOpen(false)}
         >
           <motion.div
             role="dialog"
+            aria-modal="true"
             aria-label="Contact Jikmis Apartment"
             initial={{ y: 40, opacity: 0, scale: 0.96 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 40, opacity: 0, scale: 0.96 }}
-            transition={{ type: "spring", stiffness: 300, damping: 26 }}
+            transition={{ duration: 0.26, ease: [0.215, 0.61, 0.355, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl"
+            className="relative w-full rounded-t-4xl bg-surface p-5 pb-[calc(20px+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-4xl sm:p-6 dark:border dark:border-line"
           >
             <button
+              ref={closeRef}
+              type="button"
               onClick={() => setOpen(false)}
               aria-label="Close"
-              className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100"
+              className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-soft text-ink-900 transition-colors hover:bg-ink-100"
             >
-              <X className="h-4 w-4" />
+              <X className="h-5 w-5" />
             </button>
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-500">Get in touch</p>
-            <h2 className="mt-1 font-display text-xl font-semibold text-navy-900">Contact Jikmis Apartment</h2>
-            <p className="mt-1 text-sm text-slate-500">Reach us anytime via WhatsApp or call.</p>
+            <p className="type-label pr-12">Get in touch</p>
+            <h2 className="type-card mt-1 pr-12 text-ink-900">Contact Jikmis Apartment</h2>
+            <p className="type-body mt-1 text-slate-500">Reach us anytime via WhatsApp or call.</p>
 
-            <div className="mt-4 space-y-3">
+            <div className="mt-5 space-y-2.5">
               <a
                 href={SITE.social.whatsapp}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-emerald-50 px-4 py-3 transition-colors hover:bg-emerald-100"
+                className="flex items-center gap-3.5 rounded-2xl bg-soft p-3.5 transition hover:bg-ink-100 active:scale-[0.97]"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500 text-white">
-                  <MessageCircle className="h-5 w-5" />
+                <span className="icon-circle">
+                  <MessageCircle />
                 </span>
                 <span>
-                  <span className="block text-sm font-semibold text-slate-900">WhatsApp</span>
-                  <span className="block text-xs text-slate-500">{SITE.phone}</span>
+                  <span className="type-item block text-ink-900">WhatsApp</span>
+                  <span className="type-small block text-slate-500">{SITE.phone}</span>
                 </span>
               </a>
               <a
-                href={CALL_NUMBER_TEL}
-                className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-navy-50 px-4 py-3 transition-colors hover:bg-navy-100"
+                href={telLink(SITE.callPhone)}
+                className="flex items-center gap-3.5 rounded-2xl bg-soft p-3.5 transition hover:bg-ink-100 active:scale-[0.97]"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-navy-900 text-white">
-                  <Phone className="h-5 w-5" />
+                <span className="icon-circle">
+                  <Phone />
                 </span>
                 <span>
-                  <span className="block text-sm font-semibold text-slate-900">Call us</span>
-                  <span className="block text-xs text-slate-500">{CALL_NUMBER_DISPLAY}</span>
+                  <span className="type-item block text-ink-900">Call us</span>
+                  <span className="type-small block text-slate-500">{SITE.callPhone}</span>
                 </span>
               </a>
             </div>

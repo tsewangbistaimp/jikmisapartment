@@ -1,34 +1,164 @@
 @import "tailwindcss";
 
+/* Dark is chosen in src/lib/theme.ts: the visitor's choice, or the device. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* The look of the Jikmis mobile app. The old token names are kept: `gold`
+   holds the brand red and `navy` holds neutral black. Colours that change in
+   dark mode are set again below: `surface` is the background of cards and
+   fields, `ink` is text and thin lines on them, `accent` is red text. Use navy
+   only where a part stays dark in both, like the footer. */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  /* Deep Navy / Royal Blue — primary luxury palette (matches the admin
-     dashboard's navy scale, so the guest site and the reception system
-     feel like the same brand). */
-  --color-navy-50: #f6f3ef;
-  --color-navy-100: #ebe6df;
-  --color-navy-200: #d2ccc3;
-  --color-navy-300: #a9a39b;
-  --color-navy-400: #7d7b82;
-  --color-navy-500: #585a67;
-  --color-navy-600: #414453;
-  --color-navy-700: #323544;
-  --color-navy-800: #262938;
-  --color-navy-900: #1c1e2b;
+  --radius-xl: 0.75rem;   /* 12px: small parts */
+  --radius-2xl: 1.25rem;  /* 20px: fields, photos, tiles */
+  --radius-3xl: 1.625rem; /* 26px: cards */
+  --radius-4xl: 2rem;     /* 32px: header, sheets, large banners */
 
-  /* Gold — the luxury accent used for CTAs, prices, and highlights. */
-  --color-gold-50: #fff6ec;
-  --color-gold-100: #fde6ca;
-  --color-gold-200: #f9cf9b;
-  --color-gold-300: #f2b066;
-  --color-gold-400: #e8964d;
-  --color-gold-500: #d9843c;
-  --color-gold-600: #b96a2d;
-  --color-gold-700: #8f5124;
-  --color-gold-800: #6b3c1b;
-  --color-gold-900: #482813;
+  --color-page: #f3f3f5;
+  --color-cream: #f3f2e8;     /* background of the booking form only */
+  --color-surface: #ffffff;   /* cards and fields */
+  --color-soft: #f3f3f5;      /* tiles and pills inside a card */
+  --color-line: #eaeaed;      /* thin dividers */
+  --color-control: #dedee3;   /* borders of fields and second buttons */
+  --color-rose: #d99c90;      /* chosen days, always with #161618 text */
+  --color-chat: #1c1e2b;      /* chat header and the guest's own messages */
+
+  /* Text and lines */
+  --color-ink-50: #f3f3f5;
+  --color-ink-100: #eaeaed;
+  --color-ink-200: #dedee3;
+  --color-ink-400: #76767e;
+  --color-ink-500: #63636b;
+  --color-ink-600: #4a4a52;
+  --color-ink-700: #2e2e33;
+  --color-ink-800: #1e1e22;
+  --color-ink-900: #161618;
+
+  /* Red for text and icons on light surfaces */
+  --color-accent-600: #ae3a33;
+  --color-accent-700: #962f29;
+
+  /* Brand red. 500 is the main button and the header, 600 is its hover. */
+  --color-gold-50: #faeeec;
+  --color-gold-100: #f6dedb;
+  --color-gold-200: #ebb9b4;
+  --color-gold-300: #f0918a;
+  --color-gold-400: #e0716a;
+  --color-gold-500: #c74e47;
+  --color-gold-600: #ae3a33;
+  --color-gold-700: #962f29;
+  --color-gold-800: #6e2420;
+  --color-gold-900: #451613;
+
+  /* Neutral black, the same in light and dark mode */
+  --color-navy-50: #f3f3f5;
+  --color-navy-100: #eaeaed;
+  --color-navy-200: #dedee3;
+  --color-navy-300: #a9a9b1;
+  --color-navy-400: #8e8e97;
+  --color-navy-500: #63636b;
+  --color-navy-600: #3a3a41;
+  --color-navy-700: #2a2a2f;
+  --color-navy-800: #1e1e22;
+  --color-navy-900: #161618;
+  --color-navy-950: #0d0d0f;
+
+  --color-slate-50: #f3f3f5;
+  --color-slate-100: #eaeaed;
+  --color-slate-200: #dedee3;
+  --color-slate-300: #c2c2c9;
+  --color-slate-400: #76767e;
+  --color-slate-500: #63636b;
+  --color-slate-600: #4a4a52;
+  --color-slate-700: #2e2e33;
+  --color-slate-900: #161618;
+
+  /* States. 50 is the pill background, 500 the dot, 700 the text. */
+  --color-green-50: #def1ea;
+  --color-green-500: #159a6c;
+  --color-green-700: #156c4f;
+  --color-emerald-50: #def1ea;
+  --color-emerald-100: #c9e8dc;
+  --color-emerald-500: #159a6c;
+  --color-emerald-600: #156c4f;
+  --color-emerald-700: #156c4f;
+  --color-amber-50: #f2e7dd;
+  --color-amber-100: #ead9c8;
+  --color-amber-200: #ddc2a8;
+  --color-amber-500: #a3560b;
+  --color-amber-600: #a3560b;
+  --color-amber-700: #724010;
+  --color-red-50: #f6e0e5;
+  --color-red-300: #e39aac;
+  --color-red-400: #d0526f;
+  --color-red-500: #c01f45;
+  --color-red-600: #c01f45;
+  --color-red-700: #841c35;
+}
+
+:root {
+  /* Small changes, like a hover. */
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-page: #121214;
+  --color-cream: #121214;
+  --color-surface: #1e1e22;
+  --color-soft: #2a2a2f;
+  --color-line: #2b2b30;
+  --color-control: #3b3b42;
+  --color-rose: #f0918a;
+
+  --color-ink-50: #2a2a2f;
+  --color-ink-100: #303036;
+  --color-ink-200: #3b3b42;
+  --color-ink-400: #9a9aa3;
+  --color-ink-500: #a9a9b1;
+  --color-ink-600: #c4c4cb;
+  --color-ink-700: #dcdce0;
+  --color-ink-800: #eaeaed;
+  --color-ink-900: #f5f5f6;
+  --color-accent-600: #f0918a;
+  --color-accent-700: #f5a9a3;
+
+  --color-slate-50: #2a2a2f;
+  --color-slate-100: #303036;
+  --color-slate-200: #3b3b42;
+  --color-slate-300: #5c5c65;
+  --color-slate-400: #9a9aa3;
+  --color-slate-500: #a9a9b1;
+  --color-slate-600: #c4c4cb;
+  --color-slate-700: #dcdce0;
+  --color-slate-900: #f5f5f6;
+
+  --color-gold-50: #372324;
+  --color-gold-100: #452a2b;
+  --color-gold-200: #5e3836;
+  --color-green-50: #223532;
+  --color-green-500: #3cc492;
+  --color-green-700: #7dd5b5;
+  --color-emerald-50: #223532;
+  --color-emerald-100: #2a453f;
+  --color-emerald-600: #7dd5b5;
+  --color-emerald-700: #7dd5b5;
+  --color-amber-50: #3c332b;
+  --color-amber-100: #4a3e32;
+  --color-amber-200: #5f4e3c;
+  --color-amber-500: #f2b765;
+  --color-amber-600: #f2b765;
+  --color-amber-700: #f3cd98;
+  --color-red-50: #3e2d33;
+  --color-red-300: #8a4d5a;
+  --color-red-400: #ff8a9b;
+  --color-red-500: #ff8a9b;
+  --color-red-600: #ff8a9b;
+  --color-red-700: #fcafbb;
 }
 
 html {
@@ -40,7 +170,7 @@ html {
 
 body {
   @apply text-slate-700 font-sans antialiased m-0;
-  background: linear-gradient(180deg, #ffffff 0%, #fbf8f4 100%) fixed;
+  background: var(--color-page);
   overflow-x: hidden;
   width: 100%;
 }
@@ -51,27 +181,132 @@ body {
 }
 
 ::selection {
-  @apply bg-gold-200 text-navy-900;
+  background: #ebb9b4;
+  color: #161618;
 }
 
 h1, h2, h3, .font-display {
   font-family: var(--font-display);
 }
 
+/* Text sizes. `lg` is desktop. */
+@utility type-h1 {
+  font-size: 34px;
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  @variant lg {
+    font-size: 44px;
+  }
+}
+@utility type-h2 {
+  font-size: 28px;
+  line-height: 1.18;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  @variant lg {
+    font-size: 34px;
+  }
+}
+@utility type-card {
+  font-size: 21px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+@utility type-item {
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  @variant lg {
+    font-size: 17px;
+  }
+}
+@utility type-number {
+  font-size: 34px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+@utility type-body {
+  font-size: 15px;
+  line-height: 1.55;
+  @variant lg {
+    font-size: 16px;
+    line-height: 1.6;
+  }
+}
+@utility type-small {
+  font-size: 13px;
+  line-height: 1.5;
+}
+/* The small red words above a heading. */
+@utility type-label {
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--color-accent-600);
+}
+
+/* A round tinted spot behind a red icon. */
+@utility icon-circle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-accent-600) 12%, transparent);
+  color: var(--color-accent-600);
+  & > svg {
+    width: 24px;
+    height: 24px;
+    stroke-width: 1.75;
+  }
+}
+
+/* A short status or note. */
+@utility pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9999px;
+  padding: 4px 9px;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+/* A small grey label above a bold value. */
+@utility fact-tile {
+  border-radius: var(--radius-2xl);
+  padding: 12px 14px;
+}
+
+/* A row of cards that scrolls sideways on phones, up to the screen edges. */
+@utility swipe-row {
+  @variant max-sm {
+    display: flex;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scroll-padding-inline: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+    & > * {
+      flex-shrink: 0;
+      scroll-snap-align: start;
+    }
+  }
+}
+
 .card-shadow {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 32px -12px rgba(15, 23, 42, 0.15);
-}
-
-/* Frosted-glass navbar surface used once scrolled past the hero. */
-.glass-surface {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-}
-
-/* Thin gold underline accent used under section eyebrows. */
-.gold-rule {
-  background: linear-gradient(90deg, var(--color-gold-400), var(--color-gold-600));
+  box-shadow: none;
 }
 
 .scrollbar-none {
@@ -82,18 +317,76 @@ h1, h2, h3, .font-display {
   display: none;
 }
 
-/* Redesign: soft, airy light page headers (replaces the dark navy banners). */
+/* The heading of a page: left, on the page itself, below the fixed header
+   (76px high, 84px on desktop). */
 .page-hero {
-  background: radial-gradient(1200px 400px at 80% -10%, #fde9d2 0%, rgba(253, 233, 210, 0) 60%), linear-gradient(180deg, #fbf8f4 0%, #ffffff 100%);
-  color: var(--color-navy-900);
+  background: transparent;
+  color: var(--color-ink-900);
+  padding-top: calc(76px + 28px);
+  padding-bottom: 8px;
 }
-.page-hero h1 { color: var(--color-navy-900); }
-.page-hero .text-gold-400 { color: var(--color-gold-600); }
-.page-hero .text-navy-200 { color: var(--color-navy-500); }
+@media (width >= 64rem) {
+  .page-hero {
+    padding-top: calc(84px + 48px);
+    padding-bottom: 16px;
+  }
+}
 
-/* Redesign: soft card surface used for feature and room cards. */
+/* The white card used all over the site. */
 .soft-card {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(28, 30, 43, 0.05);
-  box-shadow: 0 1px 2px rgba(28, 30, 43, 0.04), 0 18px 40px -22px rgba(28, 30, 43, 0.22);
+  background: var(--color-surface);
+}
+[data-theme="dark"] .soft-card {
+  border: 1px solid var(--color-line);
+}
+
+/* Privacy and Terms: every part on its own card. */
+.legal-cards > div {
+  background: var(--color-surface);
+  border-radius: var(--radius-3xl);
+  padding: 20px;
+}
+[data-theme="dark"] .legal-cards > div {
+  border: 1px solid var(--color-line);
+}
+@media (width >= 64rem) {
+  .legal-cards > div {
+    padding: 24px;
+  }
+}
+
+/* The booking form: fields without lines on a cream page. The transparent
+   border keeps the place of the focus border, so nothing jumps. */
+.booking-look {
+  background: var(--color-cream);
+}
+.booking-look :is(input:not([type="checkbox"]), select, textarea) {
+  border: 2px solid transparent;
+  border-radius: var(--radius-2xl);
+  box-shadow: none;
+}
+.booking-look :is(input:not([type="checkbox"]), select, textarea):focus {
+  border-color: var(--color-ink-900);
+}
+.booking-look :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--color-red-600);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  border-radius: var(--radius-2xl);
+  font-family: var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+  }
+  .animate-pulse {
+    animation: none;
+  }
 }

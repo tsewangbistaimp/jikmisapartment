@@ -1,41 +1,37 @@
 import * as React from "react";
-import { supabase } from "@/lib/supabase";
+import { readRpc } from "@/lib/read-rpc";
 import type { BookingPriceQuote } from "@/lib/database.types";
 
-/** Live price preview from the shared public.calculate_booking_price() RPC
- *  — the exact same function the jikmis-apartment admin dashboard uses, and
- *  the one create_public_booking() calls internally to compute the real,
- *  authoritative total. Daily rate × nights normally; the room type's flat
- *  monthly apartment rate once the stay reaches the configured long-stay
- *  threshold (30 nights by default). Never hand-rolled here — this hook
- *  just asks the database what today's rate would be. */
+/** The live price from calculate_booking_price(), the same database function
+ *  that create_public_booking() uses for the real total. Nothing is worked
+ *  out here. `quote` is only ever the price of the dates passed in: while new
+ *  dates load, the old price is gone. */
 export function useBookingPrice(roomId: string | undefined, checkIn: string, checkOut: string) {
-  const [quote, setQuote] = React.useState<BookingPriceQuote | null>(null);
-  const [loading, setLoading] = React.useState(false);
+  const [state, setState] = React.useState<{ key: string; quote: BookingPriceQuote | null } | null>(null);
+  const [attempt, setAttempt] = React.useState(0);
+  const wanted = roomId && checkIn && checkOut && checkOut > checkIn ? `${roomId}|${checkIn}|${checkOut}` : null;
 
   React.useEffect(() => {
-    if (!roomId || !checkIn || !checkOut || new Date(checkOut) <= new Date(checkIn)) {
-      setQuote(null);
-      return;
-    }
+    if (!wanted) return;
     let cancelled = false;
-    setLoading(true);
-    supabase
-      .rpc("calculate_booking_price", { p_room_id: roomId, p_check_in: checkIn, p_check_out: checkOut })
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        if (error) {
-          setQuote(null);
-        } else {
-          const row = Array.isArray(data) ? data[0] : data;
-          setQuote((row as BookingPriceQuote) ?? null);
-        }
-        setLoading(false);
-      });
+    setState(null);
+    void readRpc<BookingPriceQuote | BookingPriceQuote[]>("calculate_booking_price", {
+      p_room_id: roomId,
+      p_check_in: checkIn,
+      p_check_out: checkOut,
+    }).then((result) => {
+      if (cancelled) return;
+      const row = result.ok ? (Array.isArray(result.data) ? result.data[0] : result.data) : null;
+      // A total of 0 means the room has no price set, not a free stay.
+      setState({ key: wanted, quote: row && Number(row.total_amount) > 0 ? row : null });
+    });
     return () => {
       cancelled = true;
     };
-  }, [roomId, checkIn, checkOut]);
+  }, [wanted, roomId, checkIn, checkOut, attempt]);
 
-  return { quote, loading };
+  const reload = React.useCallback(() => setAttempt((n) => n + 1), []);
+  const current = wanted && state?.key === wanted ? state : null;
+  const status: "idle" | "loading" | "ready" | "error" = !wanted ? "idle" : !current ? "loading" : current.quote ? "ready" : "error";
+  return { quote: current?.quote ?? null, status, reload };
 }

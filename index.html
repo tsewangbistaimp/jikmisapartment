@@ -15,9 +15,20 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
+    <!-- Sets light or dark before the page is drawn. See src/lib/theme.ts. -->
+    <script>
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem("jikmis-theme");
+        } catch (e) {}
+        var dark = saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
     <title>Jikmis Apartment — Serviced Apartment in Boudha, Kathmandu</title>
     <script type="application/ld+json">
       {
@@ -44,6 +55,8 @@
     </script>
   </head>
   <body>
+    <!-- Meta Pixel for visitors with JavaScript off. The main pixel code is in src/lib/meta-pixel.ts. -->
+    <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1182989081128496&ev=PageView&noscript=1" alt="" /></noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

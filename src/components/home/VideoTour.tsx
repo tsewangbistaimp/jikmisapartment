@@ -1,18 +1,18 @@
-import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { PlayCircle, ArrowRight } from "lucide-react";
 import { staggerContainer, staggerItem } from "@/lib/motion";
 import { TOUR_VIDEOS, getRoomTypeKey } from "@/data/content";
 import { useRooms } from "@/hooks/useRooms";
 import { useMedia } from "@/hooks/useMedia";
 import { Container, Section, SectionHeading } from "@/components/ui/layout-primitives";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 
 // Moved here from the About page — this is the site's actual promotional
 // video content (one clip per room type), now shown prominently on Home so
 // visitors see it before the booking CTA. Same markup, same behavior.
 export function VideoTour() {
   const { rooms } = useRooms();
+  const reduceMotion = useReducedMotion();
   // Admin-managed tour videos replace the built-in clips once at least one is
   // enabled; otherwise the original hardcoded videos still play.
   const { items: managed } = useMedia(["video_tour"]);
@@ -31,43 +31,41 @@ export function VideoTour() {
   }
 
   return (
-    <Section className="bg-navy-50/50">
+    <Section>
       <Container>
         <SectionHeading
           eyebrow="Video Tour"
           title="Take a Look Around"
           description="A quick video walkthrough of Jikmis Apartment, filmed on-site."
-          align="center"
         />
         <motion.div
-          variants={staggerContainer(80)}
+          variants={staggerContainer(50)}
           initial="initial"
           whileInView="animate"
           viewport={{ once: true }}
-          className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-3"
+          className="swipe-row mt-6 gap-3 sm:grid sm:grid-cols-3 lg:mt-8 lg:gap-5"
         >
           {tourVideos.map((video) => (
-            <motion.div key={video.src} variants={staggerItem} className="overflow-hidden rounded-2xl bg-transparent shadow-lg">
+            <motion.div key={video.src} variants={staggerItem} className="soft-card w-[262px] rounded-3xl p-2.5 sm:w-auto">
               <video
-                autoPlay
+                autoPlay={!reduceMotion}
+                controls={!!reduceMotion}
                 muted
                 loop
                 playsInline
                 preload="auto"
                 aria-label={`Video tour of the ${video.title}`}
-                className="aspect-[9/16] w-full bg-navy-900 object-cover"
+                className="aspect-[9/16] w-full rounded-2xl bg-navy-900 object-cover"
               >
                 <source src={video.src} type="video/mp4" />
               </video>
-              <div className="px-4 py-3">
-                <p className="flex items-center gap-2 text-sm font-medium text-navy-700">
-                  <PlayCircle className="h-4 w-4 shrink-0 text-gold-500" /> {video.title}
+              <div className="px-1.5 pb-1.5 pt-3.5">
+                <p className="type-item flex items-center gap-2 text-ink-900">
+                  <PlayCircle className="h-5 w-5 shrink-0 text-accent-600" /> {video.title}
                 </p>
-                <Link to={bookingLinkFor(video.title)} className="mt-3 block">
-                  <Button size="sm" className="w-full">
+                <ButtonLink to={bookingLinkFor(video.title)} size="sm" className="mt-3 w-full">
                     Book This Room <ArrowRight className="h-3.5 w-3.5" />
-                  </Button>
-                </Link>
+                  </ButtonLink>
               </div>
             </motion.div>
           ))}

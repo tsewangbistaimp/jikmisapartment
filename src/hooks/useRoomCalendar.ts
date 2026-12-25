@@ -1,108 +1,97 @@
 import * as React from "react";
-import { supabase } from "@/lib/supabase";
+import { addMonthsISO, todayInNepal } from "@/lib/dates";
+import { readRpc } from "@/lib/read-rpc";
+import type { BookedRange } from "@/lib/stay-ranges";
 
-export interface CalendarRange {
-  start: string;
-  end: string;
+const MONTHS_AHEAD = 12;
+const REFRESH_MS = 60_000;
+/** After this long without a successful refresh, the days are "unknown". */
+const TOO_OLD_MS = 5 * 60_000;
+
+export interface RoomCalendar {
+  status: "loading" | "ready" | "error";
+  /** Booked stays from today until `lastDay`. Empty unless `status` is ready. */
+  ranges: BookedRange[];
+  /** We only know the booked days up to here, so a stay must end by this day. */
+  lastDay: string;
+  /** The last refresh failed; the days shown are a few minutes old at most. */
+  refreshFailed: boolean;
+  reload: () => void;
 }
 
-function toISO(date: Date) {
-  return date.toISOString().slice(0, 10);
+interface Loaded {
+  roomId: string;
+  ranges: BookedRange[];
+  lastDay: string;
+  at: number;
 }
 
-// Module-level cache (not React state) so navigating back to a month already
-// visited in this session renders instantly instead of re-querying — cleared
-// per-room whenever a realtime change for that room comes in.
-const monthCache = new Map<string, CalendarRange[]>();
+const dropIfOld = (prev: Loaded | null) => (prev && Date.now() - prev.at > TOO_OLD_MS ? null : prev);
 
-function cacheKey(roomId: string, viewMonth: Date) {
-  return `${roomId}|${viewMonth.getFullYear()}-${viewMonth.getMonth()}`;
-}
-
-/** Hotel-style calendar data for ONE room, ONE displayed month at a time —
- *  deliberately not "all future bookings for this room", so switching months
- *  only ever fetches the month being looked at (lazy loading) and revisiting
- *  a month already seen this session is instant (cached).
+/** Booked days of one room for the next 12 months.
  *
- *  Reads through get_room_booked_ranges() (a SECURITY DEFINER RPC), not a
- *  direct `.from("bookings")` query — public.bookings has never had an anon
- *  SELECT policy (by design: it holds guest names, phones, totals, notes),
- *  so a direct query from this logged-out site always silently came back
- *  empty and the calendar showed every date as available regardless of
- *  real bookings. The RPC exposes only the two date columns, and only for
- *  rooms/dates that are actually reserved.
+ *  Reads get_room_booked_ranges(), which gives only the two dates of each
+ *  confirmed or checked-in stay. Guests may not read the bookings table, so
+ *  they also get no live updates from it: the days are loaded again every 60
+ *  seconds, and when the visitor comes back to the tab.
  *
- *  Only a CONFIRMED (or checked-in) booking blocks a date. A still-pending
- *  guest request never blocks another guest from requesting the same
- *  dates — staff decide which request (if any) to approve — so pending
- *  bookings are intentionally not represented on this calendar at all.
- *
- *  Live-updates via Supabase Realtime: subscribes to `bookings` filtered to
- *  this room, so the moment reception approves, rejects, cancels, or
- *  reschedules a booking for this room, the calendar recolors itself with
- *  no page refresh. */
-export function useRoomCalendarMonth(roomId: string | undefined, viewMonth: Date) {
-  const [ranges, setRanges] = React.useState<CalendarRange[]>([]);
-  const [loading, setLoading] = React.useState(false);
+ *  A pending request from another guest never blocks a day. */
+export function useRoomCalendar(roomId: string | undefined): RoomCalendar {
+  const [loaded, setLoaded] = React.useState<Loaded | null>(null);
+  const [failedFor, setFailedFor] = React.useState<string | null>(null);
+  const latest = React.useRef(0);
 
-  const year = viewMonth.getFullYear();
-  const month = viewMonth.getMonth();
-
-  const load = React.useCallback(
-    async (skipCache = false) => {
-      if (!roomId) {
-        setRanges([]);
-        return;
-      }
-      const start = new Date(year, month, 1);
-      const end = new Date(year, month + 1, 1);
-      const key = cacheKey(roomId, start);
-
-      if (!skipCache && monthCache.has(key)) {
-        setRanges(monthCache.get(key)!);
-        return;
-      }
-
-      setLoading(true);
-      const { data } = await supabase.rpc("get_room_booked_ranges", {
-        p_room_id: roomId,
-        p_from: toISO(start),
-        p_to: toISO(end),
-      });
-
-      const mapped: CalendarRange[] = ((data as { check_in: string; check_out: string }[]) ?? []).map((b) => ({
-        start: b.check_in,
-        end: b.check_out,
-      }));
-      monthCache.set(key, mapped);
-      setRanges(mapped);
-      setLoading(false);
-    },
-    [roomId, year, month]
-  );
+  const load = React.useCallback(async () => {
+    if (!roomId) return;
+    const request = ++latest.current;
+    const today = todayInNepal();
+    const lastDay = addMonthsISO(today, MONTHS_AHEAD);
+    const result = await readRpc<{ check_in: string; check_out: string }[]>("get_room_booked_ranges", {
+      p_room_id: roomId,
+      p_from: today,
+      p_to: lastDay,
+    });
+    if (request !== latest.current) return; // a newer request is on its way
+    if (result.ok) {
+      setFailedFor(null);
+      setLoaded({ roomId, lastDay, at: Date.now(), ranges: result.data.map((b) => ({ start: b.check_in, end: b.check_out })) });
+    } else {
+      setFailedFor(roomId);
+      setLoaded(dropIfOld);
+    }
+  }, [roomId]);
 
   React.useEffect(() => {
-    load();
+    const requests = latest;
+    void load();
+    const timer = setInterval(() => {
+      if (!document.hidden) void load();
+    }, REFRESH_MS);
+    const onVisible = () => {
+      if (document.hidden) return;
+      setLoaded(dropIfOld); // back after a long break: don't show old days as free
+      void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      requests.current++; // ignore an answer that is still on its way
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [load]);
 
-  React.useEffect(() => {
-    if (!roomId) return;
-    const channel = supabase
-      .channel(`room-calendar-${roomId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: `room_id=eq.${roomId}` }, () => {
-        // A booking for this room changed somewhere (admin approved/
-        // rejected/created/cancelled/rescheduled it) — the cached months
-        // for this room may now be stale.
-        for (const k of Array.from(monthCache.keys())) {
-          if (k.startsWith(`${roomId}|`)) monthCache.delete(k);
-        }
-        load(true);
-      })
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [roomId, load]);
+  const reload = React.useCallback(() => {
+    setFailedFor(null);
+    void load();
+  }, [load]);
 
-  return { ranges, loading };
+  const current = loaded?.roomId === roomId ? loaded : null;
+  const failed = !!roomId && failedFor === roomId;
+  return {
+    status: current ? "ready" : failed ? "error" : "loading",
+    ranges: current?.ranges ?? [],
+    lastDay: current?.lastDay ?? "",
+    refreshFailed: !!current && failed,
+    reload,
+  };
 }

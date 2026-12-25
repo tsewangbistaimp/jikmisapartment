@@ -2,20 +2,23 @@ import { SITE } from "@/data/content";
 import { Container, Section } from "@/components/ui/layout-primitives";
 import { useSEO } from "@/hooks/useSEO";
 
+// The real date of the last change to this text. Update it with every change.
+const LAST_UPDATED = "24 December 2026";
+
 export default function Privacy() {
   useSEO("Privacy Policy");
   return (
     <div>
-      <div className="page-hero pb-16 pt-32 text-center sm:pt-40">
-        <Container>
-          <h1 className="font-display text-4xl font-semibold sm:text-5xl">Privacy Policy</h1>
+      <div className="page-hero">
+        <Container className="max-w-[764px]">
+          <h1 className="type-h1 text-ink-900">Privacy Policy</h1>
         </Container>
       </div>
       <Section>
-        <Container className="max-w-3xl space-y-6 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-navy-900 [&_h2]:mt-8 [&_p]:mt-3 [&_p]:leading-relaxed [&_p]:text-slate-600">
+        <Container className="legal-cards max-w-[764px] space-y-3 lg:space-y-5 [&_h2]:type-card [&_h2]:text-ink-900 [&_div>p]:type-body [&_div>p]:mt-3 [&_div>p]:text-slate-600">
           {/* TODO: replace this placeholder policy with one reviewed by a
               lawyer for your jurisdiction — it is not legal advice. */}
-          <p className="text-sm text-slate-400">Last updated: {new Date().toLocaleDateString()}</p>
+          <p className="type-small text-slate-500">Last updated: {LAST_UPDATED}</p>
 
           <div>
             <h2>Information We Collect</h2>
@@ -42,9 +45,39 @@ export default function Privacy() {
             <h2>How We Use Your Information</h2>
             <p>
               Your information is used to confirm and manage your booking, send you booking emails (such as your booking
-              request and confirmation), communicate with you about your stay, and comply
-              with local guest registration requirements. We do not sell or share your personal information with third
+              request and confirmation), communicate with you about your stay, comply
+              with local guest registration requirements and, if you agree, send you WhatsApp messages about your booking. We do not sell or share your personal information with third
               parties for marketing purposes.
+            </p>
+          </div>
+
+          <div>
+            <h2>WhatsApp Messages</h2>
+            <p>
+              If you agree to receive booking updates on WhatsApp, we send your booking confirmation, payment updates and PDF
+              invoices to your phone number through Meta&rsquo;s official WhatsApp Business service. To do this, your name,
+              phone number and booking and payment details are shared with Meta (WhatsApp) only to deliver these messages. We
+              do not send marketing messages on WhatsApp. You can ask us to stop at any time by replying on WhatsApp or
+              contacting us at {SITE.email}.
+            </p>
+          </div>
+
+          <div>
+            <h2>Saved in Your Browser</h2>
+            <p>
+              To show &ldquo;My bookings&rdquo;, this website saves each request you send in your own browser: the booking number,
+              room, dates, nights, total, price type and the day you sent it. Your name, phone, email and ID are not saved in this
+              list. Anyone who uses the same browser can see it. You can remove it by clearing the website data in your browser.
+              Your choice of light or dark colours is saved in the same way.
+            </p>
+          </div>
+
+          <div>
+            <h2>Payments</h2>
+            <p>
+              We keep a record of each payment for your booking (the amount, date and payment method) so we can show your
+              balance and issue invoices. eSewa payments are processed by eSewa; we never see or store your eSewa password,
+              PIN or card details.
             </p>
           </div>
 

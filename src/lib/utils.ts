@@ -5,40 +5,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatCurrency(amount: number) {
-  return new Intl.NumberFormat("en-NP", {
-    style: "currency",
-    currency: "NPR",
-    maximumFractionDigits: 0,
-  }).format(amount || 0);
-}
-
-export function formatDate(date: string | Date) {
-  const d = typeof date === "string" ? new Date(date) : date;
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(d);
-}
-
-export function nightsBetween(checkIn: string, checkOut: string) {
-  if (!checkIn || !checkOut) return 0;
-  const start = new Date(checkIn);
-  const end = new Date(checkOut);
-  const diff = Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-  return diff > 0 ? diff : 0;
-}
-
-export function todayISO() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-export function addDaysISO(dateISO: string, days: number) {
-  const d = new Date(dateISO + "T00:00:00");
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
-}
+export const telLink = (phone: string) => `tel:${phone.replace(/\s/g, "")}`;
 
 /** Normalizes a guest-typed phone number toward E.164
  *  (https://en.wikipedia.org/wiki/E.164 — a leading '+', country code, up
@@ -60,4 +27,3 @@ export function normalizePhoneE164(raw: string): { value: string; valid: boolean
   const valid = /^\+[1-9]\d{6,14}$/.test(candidate);
   return { value: candidate, valid };
 }
-

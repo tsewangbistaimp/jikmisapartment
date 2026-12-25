@@ -24,6 +24,7 @@ const Booking = lazyWithRetry(() => import("@/pages/Booking"));
 const BookingSuccess = lazyWithRetry(() => import("@/pages/BookingSuccess"));
 const EsewaSuccess = lazyWithRetry(() => import("@/pages/EsewaSuccess"));
 const EsewaFailure = lazyWithRetry(() => import("@/pages/EsewaFailure"));
+const MyBookings = lazyWithRetry(() => import("@/pages/MyBookings"));
 const Privacy = lazyWithRetry(() => import("@/pages/Privacy"));
 const Terms = lazyWithRetry(() => import("@/pages/Terms"));
 const NotFound = lazyWithRetry(() => import("@/pages/NotFound"));
@@ -47,6 +48,7 @@ export default function App() {
             <Route path="/booking-success" element={<BookingSuccess />} />
             <Route path="/payment/esewa/success" element={<EsewaSuccess />} />
             <Route path="/payment/esewa/failure" element={<EsewaFailure />} />
+            <Route path="/my-bookings" element={<MyBookings />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="*" element={<NotFound />} />

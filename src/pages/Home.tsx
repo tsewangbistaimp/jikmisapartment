@@ -9,13 +9,17 @@ import { AmenitiesPreview } from "@/components/home/AmenitiesPreview";
 import { NearbyAttractionsPreview } from "@/components/home/NearbyAttractionsPreview";
 import { Testimonials } from "@/components/home/Testimonials";
 import { LocationSection } from "@/components/home/LocationSection";
+import { NextStay } from "@/components/home/NextStay";
+import { QuickFacts } from "@/components/home/QuickFacts";
 import { CTASection } from "@/components/home/CTASection";
 
 export default function Home() {
-  useSEO("Apartment in Boudha, Kathmandu", "Jikmis Apartment is a serviced apartment in Boudha, Kathmandu, steps from Boudhanath Stupa. Book your stay directly for the best rate and instant confirmation.");
+  useSEO("Apartment in Boudha, Kathmandu", "Jikmis Apartment is a serviced apartment in Boudha, Kathmandu, steps from Boudhanath Stupa. Book your stay directly for the best rate. Send a request and we confirm it after your advance payment.");
   return (
     <div>
       <Hero />
+      <NextStay />
+      <QuickFacts />
       <StoryIntro />
       <VideoTour />
       <PropertyShowcase />
