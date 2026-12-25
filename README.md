@@ -59,7 +59,7 @@ copy" rule) — search that file for `TODO` to find every spot:
 - `TESTIMONIALS` — empty, so the reviews part of Home is hidden until you add real ones
 - Hero/About imagery — currently pulled from `room-images` storage bucket; add
   dedicated marketing photos if you want imagery beyond actual room photos
-- `ChangeCancel.tsx` — add your refund rules when you have decided them
+- `REFUND_RULE` — the refund rule shown on every page that talks about cancelling
 - `docs/proposals/` — database changes that wait for a yes
 
 Everything else — rooms, prices, availability, booking creation — is live data from the

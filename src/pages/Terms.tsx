@@ -4,7 +4,7 @@ import { ChangeCancelRules } from "@/components/booking/ChangeCancel";
 import { useSEO } from "@/hooks/useSEO";
 
 // The real date of the last change to this text. Update it with every change.
-const LAST_UPDATED = "24 December 2026";
+const LAST_UPDATED = "25 December 2026";
 
 export default function Terms() {
   useSEO("Terms & Conditions");
@@ -35,8 +35,6 @@ export default function Terms() {
           </div>
 
           <div>
-            {/* TODO: add the refund rules here when the owner has decided them.
-                Until then, do not write a percentage or a number of days. */}
             <h2>Change or cancel</h2>
             <ChangeCancelRules className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-slate-600" />
             <p>

@@ -1,4 +1,5 @@
 import { MessageCircle } from "lucide-react";
+import { REFUND_RULE } from "@/data/content";
 import { ButtonLink } from "@/components/ui/button";
 import { changeOrCancelMessage, whatsappLink } from "@/lib/whatsapp";
 
@@ -8,8 +9,10 @@ export function ChangeCancelRules({ className }: { className?: string }) {
     <ul className={className ?? "list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-600"}>
       <li>To change or cancel, write to us on WhatsApp. Only our team can change or cancel a booking.</li>
       <li>Your booking stays as it is until our team answers you.</li>
-      <li>Cancelling does not send money back automatically. Our team decides about a refund and records it separately.</li>
-      <li>Contact us. Our team will tell you what applies to your booking.</li>
+      <li>{REFUND_RULE.early}</li>
+      <li>{REFUND_RULE.late}</li>
+      <li>We count from the day you write to us, in Nepal time.</li>
+      <li>The money does not come back automatically. Our team sends it to you.</li>
     </ul>
   );
 }
