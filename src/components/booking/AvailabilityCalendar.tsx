@@ -1,7 +1,7 @@
 import * as React from "react";
 import { ChevronLeft, ChevronRight, Loader2, Ban, AlertTriangle, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { addDaysISO, addMonths, addMonthsISO, formatDate, formatDateLong, formatMonth, monthOf, monthWeeks, todayInNepal } from "@/lib/dates";
+import { addDaysISO, addMonths, addMonthsISO, formatDate, formatDateLong, formatMonth, monthOf, monthWeeks, nightsBetween, todayInNepal } from "@/lib/dates";
 import { isNightBooked, stayConflicts } from "@/lib/stay-ranges";
 import type { RoomCalendar } from "@/hooks/useRoomCalendar";
 import { Button } from "@/components/ui/button";
@@ -55,6 +55,7 @@ export function AvailabilityCalendar({ calendar, roomStatus, checkIn, checkOut, 
   }
 
   const choosingCheckOut = !!checkIn && !checkOut;
+  const nights = nightsBetween(checkIn, checkOut);
 
   function dayState(day: string) {
     const outside = day < today || (!!lastDay && day > lastDay);
@@ -225,7 +226,7 @@ export function AvailabilityCalendar({ calendar, roomStatus, checkIn, checkOut, 
             ? "Tap a day to choose your check-in."
             : !checkOut
               ? `Check-in ${formatDate(checkIn)}. Now tap your check-out day.`
-              : `Check-in ${formatDate(checkIn)} → Check-out ${formatDate(checkOut)}`}
+              : `Check-in ${formatDate(checkIn)} → Check-out ${formatDate(checkOut)} · ${nights}\u00a0${nights === 1 ? "night" : "nights"}`}
           {checkIn && (
             <button
               type="button"

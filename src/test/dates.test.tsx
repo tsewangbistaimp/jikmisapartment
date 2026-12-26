@@ -60,6 +60,14 @@ describe.each(ZONES)("a visitor in %s", (zone, offset) => {
     expect(stay()).toBe("2027-01-10>");
     fireEvent.click(day(/13 January 2027/));
     expect(stay()).toBe("2027-01-10>2027-01-13");
+    expect(screen.getByText(/Check-out 13 Jan 2027 · 3 nights/)).toBeTruthy();
+  });
+
+  it("writes one night without an s", () => {
+    render(<Harness calendar={calendarWith()} />);
+    fireEvent.click(day(/28 December 2026/));
+    fireEvent.click(day(/29 December 2026/));
+    expect(screen.getByText(/Check-out 29 Dec 2026 · 1 night(?!s)/)).toBeTruthy();
   });
 
   it("shows booked days on the right days, and check-out on another guest's arrival day", () => {
